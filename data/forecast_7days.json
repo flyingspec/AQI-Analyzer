@@ -1,0 +1,65 @@
+[
+  {
+    "date": "2025-04-17",
+    "day_name": "Thursday",
+    "aqi": 89,
+    "lower_bound": 10,
+    "upper_bound": 222,
+    "category": "Satisfactory",
+    "color": "#84cc16"
+  },
+  {
+    "date": "2025-04-18",
+    "day_name": "Friday",
+    "aqi": 88,
+    "lower_bound": 10,
+    "upper_bound": 241,
+    "category": "Satisfactory",
+    "color": "#84cc16"
+  },
+  {
+    "date": "2025-04-19",
+    "day_name": "Saturday",
+    "aqi": 86,
+    "lower_bound": 10,
+    "upper_bound": 257,
+    "category": "Satisfactory",
+    "color": "#84cc16"
+  },
+  {
+    "date": "2025-04-20",
+    "day_name": "Sunday",
+    "aqi": 85,
+    "lower_bound": 10,
+    "upper_bound": 271,
+    "category": "Satisfactory",
+    "color": "#84cc16"
+  },
+  {
+    "date": "2025-04-21",
+    "day_name": "Monday",
+    "aqi": 84,
+    "lower_bound": 10,
+    "upper_bound": 283,
+    "category": "Satisfactory",
+    "color": "#84cc16"
+  },
+  {
+    "date": "2025-04-22",
+    "day_name": "Tuesday",
+    "aqi": 83,
+    "lower_bound": 10,
+    "upper_bound": 294,
+    "category": "Satisfactory",
+    "color": "#84cc16"
+  },
+  {
+    "date": "2025-04-23",
+    "day_name": "Wednesday",
+    "aqi": 79,
+    "lower_bound": 10,
+    "upper_bound": 301,
+    "category": "Satisfactory",
+    "color": "#84cc16"
+  }
+]
