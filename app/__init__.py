@@ -16,6 +16,8 @@ def create_app():
     # App configuration
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "aqi-analyzer-dev-key-2026")
     app.config["JSON_SORT_KEYS"] = False
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
     # Register API blueprint
     from app.routes.api import api_bp

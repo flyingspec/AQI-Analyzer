@@ -1,1005 +1,1607 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AirCast 2.0 | Real-Time Air Quality Analytics & Forecasting Engine</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        darkbg: '#0b0f19',
-                        cardbg: '#111827',
-                        bordercolor: '#1f2937',
-                        brandblue: '#3b82f6',
-                        brandemerald: '#10b981',
-                        brandamber: '#f59e0b',
-                        brandred: '#ef4444'
-                    }
-                }
-            }
-        }
-    </script>
-    <!-- Plotly.js CDN -->
+    <title>AirCast | Analyzing & Forecasting Air Quality Index</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Plotly.js -->
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Leaflet CSS for Geospatial AQI Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #0b0f19;
-            color: #f3f4f6;
+            background-color: #050811;
+            color: #ffffff;
+            font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+            position: relative;
         }
-        .glass-card {
-            background: rgba(17, 24, 39, 0.75);
+
+        /* Ambient Starfield Canvas */
+        #starCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Atmospheric Hero AQI Card (Matching Screenshot 2) */
+        .hero-aqi-card {
+            background: linear-gradient(135deg, rgba(35, 12, 20, 0.9) 0%, rgba(12, 18, 35, 0.92) 100%);
+            border: 1px solid rgba(255, 60, 60, 0.28);
+            border-radius: 2rem;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            box-shadow: 0 12px 45px rgba(0, 0, 0, 0.55);
+            transition: all 0.4s ease;
+        }
+
+        /* Drifting Smoky Haze Cloud Layer */
+        .cloud-drift {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 260%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(255, 40, 40, 0.1), transparent 60%),
+                        radial-gradient(ellipse at 50% 30%, rgba(220, 220, 220, 0.08), transparent 50%),
+                        radial-gradient(ellipse at 80% 60%, rgba(255, 90, 40, 0.09), transparent 60%);
+            animation: driftClouds 32s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes driftClouds {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* AQI Spectrum Gradient Bar */
+        .aqi-spectrum-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #00b050 0%, #92d050 16%, #ffff00 33%, #ff9a00 50%, #ff0000 66%, #c00000 83%, #7e0023 100%);
+            position: relative;
+            margin: 0.9rem 0 0.4rem 0;
+        }
+
+        .aqi-needle {
+            position: absolute;
+            top: -6px;
+            width: 4px;
+            height: 20px;
+            background: #ffffff;
+            border-radius: 2px;
+            box-shadow: 0 0 10px #ffffff;
+            transition: left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Weather Pill Box */
+        .weather-pill-card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 1.3rem;
+            padding: 1.3rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Animated Mascot Container */
+        .mascot-container {
+            width: 140px;
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: floatMascot 4s ease-in-out infinite;
+        }
+
+        @keyframes floatMascot {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* Pulse glow for Map Circles */
+        .pulse-marker {
+            animation: pulseCircle 2s infinite ease-out;
+        }
+
+        @keyframes pulseCircle {
+            0% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.12); opacity: 0.6; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+
+        /* Leaderboard Item Hover */
+        .leaderboard-row {
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+        .leaderboard-row:hover {
+            transform: translateX(4px);
+            background-color: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Glassmorphic Cards (Matching aircastaqi.netlify.app) */
+        .glass-box {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 1.8rem;
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+
+        .glass-box:hover {
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        /* Navbar */
+        .custom-navbar {
+            background: rgba(10, 15, 30, 0.85);
             backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .glass-nav {
-            background: rgba(11, 15, 25, 0.85);
-            backdrop-filter: blur(16px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 0.8rem 1.5rem;
         }
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+
+        .navbar-brand {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #ffffff !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #111827;
+
+        .navbar-brand span {
+            color: #00b050;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #374151;
-            border-radius: 3px;
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.75) !important;
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin: 0 0.4rem;
+            transition: color 0.2s ease;
         }
-        .pulse-live {
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-            animation: pulse-green 2s infinite;
+
+        .nav-link:hover, .nav-link.active {
+            color: #00b050 !important;
         }
-        @keyframes pulse-green {
-            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+
+        /* Headings */
+        h1, h2, h3, h4 {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+        }
+
+        /* Form Inputs */
+        .form-control-custom {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border-radius: 0.8rem;
+            padding: 0.65rem 1rem;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control-custom:focus {
+            background: rgba(0, 0, 0, 0.6);
+            border-color: #00b050;
+            box-shadow: 0 0 0 0.25rem rgba(0, 176, 80, 0.25);
+            color: #ffffff;
+        }
+
+        /* Buttons */
+        .btn-submit {
+            background: linear-gradient(135deg, #0d6efd 0%, #00b050 100%);
+            border: none;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-radius: 0.8rem;
+            padding: 0.7rem 2.2rem;
+            box-shadow: 0 4px 15px rgba(0, 176, 80, 0.3);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 176, 80, 0.5);
+            color: #ffffff;
+        }
+
+        /* Predicted AQI Badge */
+        #predicted_badge {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-left: 1rem;
+            padding: 0.4rem 1.2rem;
+            border-radius: 1rem;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Architecture Images */
+        .arch-image {
+            width: 100%;
+            max-width: 680px;
+            border-radius: 1.2rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin: 1rem auto;
+            display: block;
+        }
+
+        /* FAQ Accordion */
+        .accordion-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem !important;
+            margin-bottom: 0.8rem;
+            overflow: hidden;
+        }
+
+        .accordion-button {
+            background: rgba(255, 255, 255, 0.03);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 1.05rem;
+            border: none;
+            box-shadow: none !important;
+        }
+
+        .accordion-button:not(.collapsed) {
+            background: rgba(0, 176, 80, 0.15);
+            color: #00b050;
+        }
+
+        .accordion-button::after {
+            filter: invert(1);
+        }
+
+        .accordion-body {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* CPCB Scale Badges */
+        .scale-pill {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #000;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col custom-scrollbar">
+<body>
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-50 glass-nav">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                    <i data-lucide="wind" class="w-6 h-6 text-white"></i>
-                </div>
-                <div>
-                    <div class="flex items-center space-x-2">
-                        <span class="text-xl font-bold tracking-tight text-white">AirCast<span class="text-emerald-400">.AI</span></span>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">Enterprise 2.0</span>
-                    </div>
-                    <p class="text-[11px] text-gray-400">CPCB & ML Real-Time Analytics Platform</p>
-                </div>
-            </div>
+    <!-- Canvas for Stars -->
+    <canvas id="starCanvas"></canvas>
 
-            <nav class="hidden md:flex items-center space-x-1 lg:space-x-4 text-sm font-medium text-gray-300">
-                <a href="#live-section" class="hover:text-emerald-400 transition-colors py-1 px-2.5 rounded-lg hover:bg-white/5">Live Telemetry</a>
-                <a href="#prediction-section" class="hover:text-emerald-400 transition-colors py-1 px-2.5 rounded-lg hover:bg-white/5">ML Predictor</a>
-                <a href="#forecast-section" class="hover:text-emerald-400 transition-colors py-1 px-2.5 rounded-lg hover:bg-white/5">SARIMAX Forecast</a>
-                <a href="#simulation-section" class="hover:text-emerald-400 transition-colors py-1 px-2.5 rounded-lg hover:bg-white/5">Scenario Simulator</a>
-                <a href="#benchmarks-section" class="hover:text-emerald-400 transition-colors py-1 px-2.5 rounded-lg hover:bg-white/5">Model Benchmarks</a>
-            </nav>
-
-            <div class="flex items-center space-x-3">
-                <div id="telemetrySourcePill" class="flex items-center space-x-2 text-xs bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full text-emerald-400">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-live"></span>
-                    <span id="telemetrySourceText" class="font-medium hidden sm:inline">Live Real-Time Telemetry</span>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg custom-navbar sticky-top">
+        <div class="container-fluid max-w-7xl px-lg-5">
+            <a class="navbar-brand" href="/">
+                <i class="fa-solid fa-cloud-sun-rain"></i>
+                AirCast<span>AQI</span>
+            </a>
+            <button class="navbar-toggler text-white border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <i class="fa-solid fa-bars fs-4 text-white"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                    <li class="nav-item"><a class="nav-link active" href="#home"><i class="fa-solid fa-house me-1"></i> Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#aqi-map"><i class="fa-solid fa-map-location-dot me-1"></i> AQI Map</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#leaderboard"><i class="fa-solid fa-ranking-star me-1"></i> Leaderboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#simulator"><i class="fa-solid fa-sliders me-1"></i> Simulator</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#calculator"><i class="fa-solid fa-calculator me-1"></i> Calculator</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#aircast-arch"><i class="fa-solid fa-diagram-project me-1"></i> Architecture</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#faqs"><i class="fa-solid fa-circle-question me-1"></i> FAQs</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-success-subtle text-success border border-success d-none d-md-inline-block small py-1" style="font-size: 0.72rem;">
+                        <i class="fa-solid fa-circle fa-beat me-1"></i> Live Auto-Sync
+                    </span>
+                    <select id="stationDropdown" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <optgroup label="⚠️ Severe Smog Hotspots">
+                            <option value="delhi_anand_vihar" selected>Anand Vihar, Delhi NCR</option>
+                            <option value="ghaziabad_vasundhara">Vasundhara, Ghaziabad</option>
+                            <option value="noida_sector62">Sector 62, Noida</option>
+                            <option value="gurugram_sector51">Sector-51, Gurugram</option>
+                            <option value="gurugram_vikas_sadan">Vikas Sadan, Gurugram</option>
+                            <option value="gurugram_nise">NISE Gwal Pahari, Gurugram</option>
+                            <option value="gurugram_teri_gram">Teri Gram, Gurugram</option>
+                            <option value="kolkata_rabindra">Rabindra Bharati, Kolkata</option>
+                        </optgroup>
+                        <optgroup label="🏙️ Metros & Coastal Hubs">
+                            <option value="mumbai_bandra">Bandra, Mumbai</option>
+                            <option value="bengaluru_btm">BTM Layout, Bengaluru</option>
+                        </optgroup>
+                        <optgroup label="🌱 Cleanest Breathing Zones">
+                            <option value="thiruvananthapuram_clean">Thiruvananthapuram, Kerala</option>
+                            <option value="mysuru_clean">Mysuru, Karnataka</option>
+                            <option value="gangtok_clean">Gangtok, Sikkim</option>
+                            <option value="aizawl_clean">Aizawl, Mizoram</option>
+                        </optgroup>
+                    </select>
                 </div>
             </div>
         </div>
-    </header>
+    </nav>
 
-    <!-- Main Content Container -->
-    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+    <!-- Main Container -->
+    <div class="container py-4" id="home">
 
-        <!-- SECTION 1: LIVE TELEMETRY & HERO STATS -->
-        <section id="live-section" class="space-y-6">
-            <!-- Station Selector & Bar -->
-            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 glass-card p-4 rounded-2xl">
-                <div class="flex items-center space-x-3">
-                    <div class="p-2.5 rounded-xl bg-gray-800 text-emerald-400">
-                        <i data-lucide="radio" class="w-5 h-5"></i>
+        <!-- HERO Atmospheric Weather & AQI Mascot Banner (Matching Screenshot 2) -->
+        <div class="hero-aqi-card" id="heroAqiCard">
+            <!-- Animated Drifting Smog / Clouds -->
+            <div class="cloud-drift"></div>
+
+            <div class="hero-content">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-danger pulse-marker text-uppercase px-2 py-1" id="liveDotBadge">
+                            <i class="fa-solid fa-circle fa-beat me-1" style="font-size: 0.6rem;"></i> Live
+                        </span>
+                        <h2 class="fs-4 mb-0 fw-bold" id="heroStationTitle">Anand Vihar Air Quality Index (AQI) | Air Pollution</h2>
                     </div>
-                    <div>
-                        <h2 class="text-sm font-semibold text-gray-200">Active Monitoring Station</h2>
-                        <p class="text-xs text-gray-400" id="currentStationAddress">Sector-51, Gurugram, Haryana</p>
+                    <span id="heroCategoryBadge" class="badge fs-5 px-3 py-2 fw-bold mt-2 mt-sm-0" style="background-color: #c00000;">Severe</span>
+                </div>
+
+                <div class="row g-4 align-items-center">
+                    <!-- Left: Big AQI Number & Spectrum Bar -->
+                    <div class="col-lg-5 col-md-6">
+                        <div class="d-flex align-items-baseline gap-2">
+                            <span class="text-secondary small fw-bold">Live AQI:</span>
+                            <span class="display-3 fw-bold text-white" id="heroAqiNumber">467</span>
+                            <span class="text-secondary fs-6">AQI (IN)</span>
+                        </div>
+                        
+                        <div class="d-flex gap-4 mt-2 mb-2 text-secondary small">
+                            <div>PM2.5: <b class="text-white fs-6" id="heroPm25Val">309.0</b> µg/m³</div>
+                            <div>PM10: <b class="text-white fs-6" id="heroPm10Val">335.0</b> µg/m³</div>
+                        </div>
+
+                        <!-- Spectrum Progress Bar with dynamic needle -->
+                        <div class="aqi-spectrum-bar">
+                            <div class="aqi-needle" id="heroAqiNeedle" style="left: 92%;"></div>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary" style="font-size: 0.68rem;">
+                            <span>Good (0)</span>
+                            <span>Satisfactory (50)</span>
+                            <span>Moderate (100)</span>
+                            <span>Poor (200)</span>
+                            <span>Severe (400+)</span>
+                        </div>
+                    </div>
+
+                    <!-- Center: Animated Mascot Illustration -->
+                    <div class="col-lg-3 col-md-6 text-center">
+                        <div class="mascot-container mx-auto" id="mascotWrapper">
+                            <!-- Injected SVG mascot -->
+                        </div>
+                        <div class="small fw-bold mt-1" id="mascotLabelText" style="color: #ff6b6b;">
+                            Hazardous Inversion Smog
+                        </div>
+                    </div>
+
+                    <!-- Right: Weather Metrics Card (Temperature, Condition, Humidity, Wind, UV) -->
+                    <div class="col-lg-4 col-md-12">
+                        <div class="weather-pill-card">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="fa-solid fa-smog fs-3 text-warning" id="heroWeatherIcon"></i>
+                                    <div>
+                                        <div class="fs-4 fw-bold text-white mb-0" id="heroTempVal">24 °C</div>
+                                        <div class="small text-secondary" id="heroConditionVal">Smoky haze</div>
+                                    </div>
+                                </div>
+                                <a href="#aqi-map" class="btn btn-sm btn-outline-light rounded-circle" title="View National AQI Heatmap">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            </div>
+
+                            <hr class="border-secondary my-2">
+
+                            <div class="row g-1 text-center small text-secondary" style="font-size: 0.78rem;">
+                                <div class="col-4">
+                                    <div><i class="fa-solid fa-droplet text-info me-1"></i> Humidity</div>
+                                    <b class="text-white" id="heroHumidityVal">52%</b>
+                                </div>
+                                <div class="col-4">
+                                    <div><i class="fa-solid fa-wind text-light me-1"></i> Wind</div>
+                                    <b class="text-white" id="heroWindVal">5 km/h</b>
+                                </div>
+                                <div class="col-4">
+                                    <div><i class="fa-solid fa-sun text-warning me-1"></i> UV Index</div>
+                                    <b class="text-white" id="heroUvVal">0</b>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <label for="stationSelect" class="text-xs text-gray-400 font-medium">Switch Location:</label>
-                    <select id="stationSelect" class="bg-gray-800 text-xs text-gray-200 rounded-lg border border-gray-700 px-3 py-1.5 focus:outline-none focus:border-emerald-500 transition-colors">
-                        <option value="gurugram_sector51" selected>Gurugram - Sector 51 (Flagship)</option>
-                        <option value="gurugram_vikas_sadan">Gurugram - Vikas Sadan</option>
-                        <option value="gurugram_teri_gram">Gurugram - Teri Gram</option>
-                        <option value="gurugram_nise">Gurugram - NISE Gwal Pahari</option>
-                        <option value="delhi_anand_vihar">Delhi NCR - Anand Vihar</option>
-                        <option value="mumbai_bandra">Mumbai - Bandra Kurla</option>
-                        <option value="bengaluru_btm">Bengaluru - BTM Layout</option>
-                        <option value="kolkata_rabindra">Kolkata - Rabindra Bharati</option>
-                    </select>
-                    <button id="refreshLiveBtn" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-700 transition-all">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                        <span>Sync</span>
-                    </button>
+                <!-- National Rank Statement Banner (Matching Screenshot 2) -->
+                <div class="mt-3 p-2 rounded-3 d-flex align-items-center gap-2" style="background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <span class="badge bg-danger px-2 py-1" id="heroRankBadge">Hotspot</span>
+                    <span class="small text-secondary" id="heroRankText">Currently, Anand Vihar ranks as the most severely polluted monitoring station in Delhi NCR.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 1: LIVE AQI & 5-DAY FORECAST (Matching aircastaqi.netlify.app) -->
+        <div class="row g-4 align-items-stretch">
+            
+            <!-- Left Column: Gurugram Live AQI & Google Map -->
+            <div class="col-lg-6">
+                <div class="glass-box h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="fs-4 mb-0" id="liveStationTitle">Gurugram (Sector 51) - Live AQI</h2>
+                            <span id="liveStatusBadge" class="badge bg-danger fs-6 px-3 py-2">Severe</span>
+                        </div>
+
+                        <!-- Live Metrics Row -->
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-dark border border-secondary">
+                                    <div class="text-secondary small">Live AQI</div>
+                                    <div class="fs-3 fw-bold text-white" id="liveAqiValue">247</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-dark border border-secondary">
+                                    <div class="text-secondary small">PM 2.5</div>
+                                    <div class="fs-3 fw-bold text-warning" id="livePm25Value">104.8</div>
+                                    <div class="text-secondary" style="font-size: 0.7rem;">µg/m³</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-dark border border-secondary">
+                                    <div class="text-secondary small">Dominant</div>
+                                    <div class="fs-4 fw-bold text-info" id="liveDominantValue">PM2.5</div>
+                                    <div class="text-secondary" style="font-size: 0.7rem;">Main Pollutant</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Pollutants Bar -->
+                        <div class="d-flex justify-content-between px-2 py-1 small text-secondary border-bottom border-dark mb-2">
+                            <span>NO2: <b class="text-light" id="liveNo2">36.0</b> µg/m³</span>
+                            <span>SO2: <b class="text-light" id="liveSo2">14.0</b> µg/m³</span>
+                            <span>CO: <b class="text-light" id="liveCo">1.20</b> mg/m³</span>
+                        </div>
+
+                        <!-- Lifestyle & Health Impact (Cigarette Inhalation Index) -->
+                        <div class="p-2 mb-3 rounded-3 bg-black border border-secondary d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-danger small fw-bold"><i class="fa-solid fa-smoking me-1"></i> Smoking Eqv (24h):</span>
+                                <span class="fs-6 fw-bold text-white ms-1" id="liveCigarettesVal">11.2</span> <span class="small text-secondary">cigs/day</span>
+                            </div>
+                            <div>
+                                <span class="badge bg-warning text-dark" id="liveCigBadge">High Exposure</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Google Maps Location Embed -->
+                    <div id="mapContainer" style="border-radius: 1.2rem; overflow: hidden; height: 320px;" class="mt-2">
+                        <iframe id="stationMapIframe"
+                            src="https://maps.google.com/maps?q=Sector-51%2C%20Gurugram%2C%20India&t=&z=13&ie=UTF8&iwloc=&output=embed"
+                            width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy">
+                        </iframe>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+                        <small class="text-secondary"><i class="fa-solid fa-location-dot text-danger me-1"></i> <span id="mapStationLabel">Sector-51, Gurugram</span></small>
+                        <a id="openGoogleMapsLink" href="https://www.google.com/maps/search/?api=1&query=28.4288,77.0580" target="_blank" class="small text-info text-decoration-none"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open in Google Maps</a>
+                    </div>
                 </div>
             </div>
 
-            <!-- Hero Live Card Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Large AQI Gauge Hero Card (5 Cols) -->
-                <div class="lg:col-span-5 glass-card rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Real-Time Air Quality Index</span>
-                            <h3 class="text-lg font-bold text-white flex items-center space-x-2 mt-0.5">
-                                <span id="heroStationName">Sector-51, Gurugram</span>
-                            </h3>
+            <!-- Right Column: Gurugram 5-Day Forecast Chart -->
+            <div class="col-lg-6">
+                <div class="glass-box h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="fs-4 mb-0" id="forecastStationTitle">Sector-51, Gurugram - AQI Forecast</h2>
+                            <span class="badge bg-primary px-3 py-2">SARIMAX (1,0,1)(1,0,1,7)</span>
                         </div>
-                        <div id="heroCategoryBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                            Moderate
-                        </div>
-                    </div>
-
-                    <!-- Circular AQI Value Display -->
-                    <div class="my-6 flex flex-col items-center justify-center">
-                        <div class="relative w-44 h-44 flex items-center justify-center">
-                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                                <circle cx="50" cy="50" r="42" fill="none" stroke="#1f2937" stroke-width="9" />
-                                <circle id="heroAqiCircle" cx="50" cy="50" r="42" fill="none" stroke="#eab308" stroke-width="9"
-                                    stroke-dasharray="264" stroke-dashoffset="130" stroke-linecap="round" class="transition-all duration-1000 ease-out" />
-                            </svg>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                <span id="heroAqiNumber" class="text-5xl font-extrabold tracking-tight text-white">165</span>
-                                <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mt-1">AQI Level</span>
-                            </div>
-                        </div>
-                        <div class="mt-4 text-center">
-                            <p class="text-xs text-gray-300 font-medium">
-                                Primary Driving Pollutant: <span id="heroDominantPollutant" class="font-bold text-amber-400">PM2.5 (Fine Dust)</span>
-                            </p>
-                            <p class="text-[11px] text-gray-500 mt-1" id="heroTimestamp">Updated just now</p>
-                        </div>
-                    </div>
-
-                    <!-- Health Advisory Box -->
-                    <div class="p-3.5 rounded-2xl bg-gray-900/80 border border-gray-800 text-xs space-y-2">
-                        <div class="flex items-center space-x-2 text-amber-400 font-semibold">
-                            <i data-lucide="shield-alert" class="w-4 h-4"></i>
-                            <span>Health Impact Advisory</span>
-                        </div>
-                        <p class="text-gray-300 text-[11px] leading-relaxed" id="heroHealthText">
-                            May cause breathing discomfort to individuals with lung diseases, asthma, or cardiac issues on prolonged outdoor presence.
+                        <p class="text-secondary small mb-2">
+                            Next 5-7 days Air Quality Index forecast based on daily time-series model trained on CPCB data.
                         </p>
                     </div>
-                </div>
 
-                <!-- Live Pollutants Grid (7 Cols) -->
-                <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    <!-- PM2.5 Card -->
-                    <div class="glass-card rounded-2xl p-4 flex flex-col justify-between hover:border-gray-600 transition-all">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-400">PM 2.5</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-medium">Fine Particles</span>
-                        </div>
-                        <div class="my-3">
-                            <span class="text-2xl font-bold text-white" id="val_pm25">118.0</span>
-                            <span class="text-xs text-gray-400">µg/m³</span>
-                        </div>
-                        <div>
-                            <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
-                                <div id="bar_pm25" class="bg-red-500 h-full rounded-full transition-all duration-700" style="width: 78%;"></div>
-                            </div>
-                            <span class="text-[10px] text-gray-500 mt-1 block">CPCB Safe Limit: 60 µg/m³</span>
-                        </div>
-                    </div>
+                    <!-- Plotly Bar Chart -->
+                    <div id="forecast_bar_chart" style="width: 100%; height: 400px;"></div>
 
-                    <!-- NO2 Card -->
-                    <div class="glass-card rounded-2xl p-4 flex flex-col justify-between hover:border-gray-600 transition-all">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-400">NO2</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-medium">Nitrogen Dioxide</span>
-                        </div>
-                        <div class="my-3">
-                            <span class="text-2xl font-bold text-white" id="val_no2">38.0</span>
-                            <span class="text-xs text-gray-400">µg/m³</span>
-                        </div>
-                        <div>
-                            <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
-                                <div id="bar_no2" class="bg-emerald-500 h-full rounded-full transition-all duration-700" style="width: 48%;"></div>
-                            </div>
-                            <span class="text-[10px] text-gray-500 mt-1 block">CPCB Safe Limit: 80 µg/m³</span>
-                        </div>
-                    </div>
-
-                    <!-- SO2 Card -->
-                    <div class="glass-card rounded-2xl p-4 flex flex-col justify-between hover:border-gray-600 transition-all">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-400">SO2</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-medium">Sulfur Dioxide</span>
-                        </div>
-                        <div class="my-3">
-                            <span class="text-2xl font-bold text-white" id="val_so2">14.0</span>
-                            <span class="text-xs text-gray-400">µg/m³</span>
-                        </div>
-                        <div>
-                            <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
-                                <div id="bar_so2" class="bg-emerald-400 h-full rounded-full transition-all duration-700" style="width: 18%;"></div>
-                            </div>
-                            <span class="text-[10px] text-gray-500 mt-1 block">CPCB Safe Limit: 80 µg/m³</span>
-                        </div>
-                    </div>
-
-                    <!-- CO Card -->
-                    <div class="glass-card rounded-2xl p-4 flex flex-col justify-between hover:border-gray-600 transition-all">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-400">CO</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-medium">Carbon Monoxide</span>
-                        </div>
-                        <div class="my-3">
-                            <span class="text-2xl font-bold text-white" id="val_co">1.45</span>
-                            <span class="text-xs text-gray-400">mg/m³</span>
-                        </div>
-                        <div>
-                            <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
-                                <div id="bar_co" class="bg-amber-400 h-full rounded-full transition-all duration-700" style="width: 72%;"></div>
-                            </div>
-                            <span class="text-[10px] text-gray-500 mt-1 block">CPCB Safe Limit: 2.0 mg/m³</span>
-                        </div>
-                    </div>
-
-                    <!-- NO Card -->
-                    <div class="glass-card rounded-2xl p-4 flex flex-col justify-between hover:border-gray-600 transition-all">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-400">NO</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400 font-medium">Nitric Oxide</span>
-                        </div>
-                        <div class="my-3">
-                            <span class="text-2xl font-bold text-white" id="val_no">22.0</span>
-                            <span class="text-xs text-gray-400">µg/m³</span>
-                        </div>
-                        <div>
-                            <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
-                                <div id="bar_no" class="bg-purple-500 h-full rounded-full transition-all duration-700" style="width: 44%;"></div>
-                            </div>
-                            <span class="text-[10px] text-gray-500 mt-1 block">Vehicular Precursor</span>
-                        </div>
-                    </div>
-
-                    <!-- NOx Card -->
-                    <div class="glass-card rounded-2xl p-4 flex flex-col justify-between hover:border-gray-600 transition-all">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-400">NOx</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400 font-medium">Oxides of Nitrogen</span>
-                        </div>
-                        <div class="my-3">
-                            <span class="text-2xl font-bold text-white" id="val_nox">52.0</span>
-                            <span class="text-xs text-gray-400">µg/m³</span>
-                        </div>
-                        <div>
-                            <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
-                                <div id="bar_nox" class="bg-indigo-400 h-full rounded-full transition-all duration-700" style="width: 65%;"></div>
-                            </div>
-                            <span class="text-[10px] text-gray-500 mt-1 block">CPCB Safe Limit: 80 µg/m³</span>
-                        </div>
+                    <!-- Forecast Notes -->
+                    <div class="text-secondary small text-center mt-2">
+                        <span><span style="color:#00b050;">●</span> Good (0-50) &nbsp;</span>
+                        <span><span style="color:#92d050;">●</span> Satisfactory (51-100) &nbsp;</span>
+                        <span><span style="color:#ffff00;">●</span> Moderate (101-200) &nbsp;</span>
+                        <span><span style="color:#ff9a00;">●</span> Poor (201-300) &nbsp;</span>
+                        <span><span style="color:#ff0000;">●</span> Very Poor (301-400) &nbsp;</span>
+                        <span><span style="color:#c00000;">●</span> Severe (&gt;400)</span>
                     </div>
                 </div>
             </div>
-        </section>
 
-        <!-- SECTION 2: INTERACTIVE MACHINE LEARNING PREDICTOR & CPCB SUB-INDEX -->
-        <section id="prediction-section" class="glass-card rounded-3xl p-6 lg:p-8 space-y-6">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-5">
+        </div>
+
+        <!-- SECTION 2: AQI CALCULATOR (Matching the second screenshot!) -->
+        <div class="glass-box mt-4" id="calculator">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                 <div>
-                    <div class="flex items-center space-x-2">
-                        <span class="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                            <i data-lucide="cpu" class="w-5 h-5"></i>
-                        </span>
-                        <h2 class="text-xl font-bold text-white">Machine Learning AQI Predictor & Sub-Index Engine</h2>
+                    <h2 class="fs-3 mb-1">Calculate AQI now.</h2>
+                    <h5 class="text-secondary fs-6 fw-normal mb-0">Concentration in µg/m³ (except for CO in mg/m³)</h5>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-light mt-2 mt-md-0" id="syncTelemetryBtn">
+                    <i class="fa-solid fa-arrows-rotate me-1"></i> Pre-fill with Live Station Values
+                </button>
+            </div>
+
+            <form id="calculatorForm" class="mt-4">
+                <div class="row g-3">
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-bold small text-light">PM 2.5</label>
+                        <input type="number" step="0.1" min="0" max="1000" id="calc_pm25" class="form-control form-control-custom" placeholder="Enter PM2.5" value="118" required>
                     </div>
-                    <p class="text-xs text-gray-400 mt-1">
-                        Predicts ambient AQI across multiple ML architectures while simultaneously computing official piecewise CPCB Breakpoint Sub-Indices.
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-bold small text-light">NO</label>
+                        <input type="number" step="0.1" min="0" max="500" id="calc_no" class="form-control form-control-custom" placeholder="Enter NO" value="22" required>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-bold small text-light">NO2</label>
+                        <input type="number" step="0.1" min="0" max="500" id="calc_no2" class="form-control form-control-custom" placeholder="Enter NO2" value="38" required>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-bold small text-light">NOx</label>
+                        <input type="number" step="0.1" min="0" max="500" id="calc_nox" class="form-control form-control-custom" placeholder="Enter NOx" value="52" required>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-bold small text-light">SO2</label>
+                        <input type="number" step="0.1" min="0" max="500" id="calc_so2" class="form-control form-control-custom" placeholder="Enter SO2" value="14" required>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-bold small text-light">CO (mg/m³)</label>
+                        <input type="number" step="0.01" min="0" max="50" id="calc_co" class="form-control form-control-custom" placeholder="Enter CO" value="1.45" required>
+                    </div>
+                </div>
+
+                <!-- Model Choice Radio Pills -->
+                <div class="mt-4 d-flex flex-wrap align-items-center gap-3">
+                    <span class="small text-secondary fw-bold">Select Model:</span>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="calc_model" id="m_rf" value="rf" checked>
+                        <label class="form-check-label small" for="m_rf">Random Forest (R²: 0.86)</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="calc_model" id="m_knn" value="knn">
+                        <label class="form-check-label small" for="m_knn">kNN Regressor (k=5)</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="calc_model" id="m_gbr" value="gbr">
+                        <label class="form-check-label small" for="m_gbr">Hist Gradient Boosting</label>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex flex-wrap align-items-center gap-3">
+                    <button type="submit" class="btn btn-submit" id="submitBtn">
+                        <i class="fas fa-check me-2"></i> Submit
+                    </button>
+                    
+                    <div id="predicted_badge" style="display: none;">
+                        <span>Predicted AQI is</span>
+                        <span id="predicted_aqi_val" class="fs-3 fw-bold text-warning">--</span>
+                        <span id="predicted_scale_val" class="small">( -- )</span>
+                    </div>
+                </div>
+
+                <!-- Live Architecture Pipeline Inference Telemetry (Demonstrating Flowchart 2 in Action) -->
+                <div id="calculatorInferenceCard" class="mt-4 p-3 rounded-4 bg-dark border border-secondary" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-info">
+                            <i class="fa-solid fa-bolt me-1 text-warning"></i> Architecture Step 11: Real-Time Inference Verified
+                        </span>
+                        <span class="badge bg-success" id="calcLatencyBadge">Latency: 4ms</span>
+                    </div>
+                    <div class="row g-2 small text-secondary">
+                        <div class="col-md-6">
+                            <div><strong>Active Model:</strong> <span id="calcModelUsed" class="text-white">Random Forest Regressor</span></div>
+                            <div><strong>R² Score / MAE:</strong> <span class="text-success">0.8606</span> / <span class="text-light">30.34 pts</span></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div><strong>CPCB Sub-Index (PM2.5):</strong> <span id="calcPmSub" class="text-warning">--</span></div>
+                            <div><strong>Dominant Pollutant:</strong> <span id="calcDominant" class="text-white">PM2.5</span></div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="p-2 rounded bg-black font-monospace text-secondary" style="font-size: 0.76rem;" id="calcFeatureVector">
+                                Features: [PM2.5: --, NO: --, NO2: --, NOx: --, SO2: --, CO: --, Day: --, Month: --, Week: --, Hour: --]
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-secondary small mt-3">
+                    <strong>Note:</strong> If you do not have a value for any field, input it as 0.
+                </div>
+            </form>
+        </div>
+
+        <!-- SECTION 2.5: POLICY & COUNTERFACTUAL WHAT-IF SIMULATOR -->
+        <div class="glass-box mt-5" id="simulator">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-warning text-dark fw-bold px-2 py-1">CAUSAL ML ENGINE</span>
+                        <h2 class="fs-3 mb-0">Environmental Policy "What-If" Simulator</h2>
+                    </div>
+                    <p class="text-secondary small mb-0">
+                        Simulate the counterfactual impact of municipal policy interventions on ambient air pollution and public health.
                     </p>
                 </div>
+                <button type="button" class="btn btn-sm btn-outline-info mt-2 mt-md-0" id="syncSimStationBtn">
+                    <i class="fa-solid fa-crosshairs me-1"></i> Sync Active Station Telemetry
+                </button>
+            </div>
 
-                <div class="flex items-center space-x-3">
-                    <button id="prefillStationBtn" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-lg border border-gray-700 flex items-center space-x-1.5 transition-all">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span>Import Active Station Telemetry</span>
-                    </button>
+            <!-- Policy Presets Row -->
+            <div class="p-3 mb-4 rounded-4 bg-dark border border-secondary">
+                <span class="small text-secondary fw-bold me-2"><i class="fa-solid fa-bolt text-warning me-1"></i> Quick Policy Presets:</span>
+                <div class="btn-group btn-group-sm flex-wrap mt-2 mt-sm-0" role="group">
+                    <button type="button" class="btn btn-outline-light" id="presetOddEven">Delhi Odd-Even Scheme (-30% Traffic)</button>
+                    <button type="button" class="btn btn-outline-light" id="presetGrap4">GRAP Stage IV Emergency (-50% Traffic, -70% Dust)</button>
+                    <button type="button" class="btn btn-outline-light" id="presetGreen">Green Transition (-60% Traffic, -80% Dust, -50% Industry)</button>
+                    <button type="button" class="btn btn-outline-secondary" id="presetReset">Reset Sliders</button>
                 </div>
             </div>
 
-            <!-- Prediction Form & Result Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <!-- Input Controls Form (7 Cols) -->
-                <form id="predictionForm" class="lg:col-span-7 space-y-5">
-                    <!-- Model Selector Tabs -->
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Select Machine Learning Model</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="model_type" value="rf" checked class="peer sr-only">
-                                <div class="text-center p-2.5 rounded-xl border border-gray-700 bg-gray-900/60 peer-checked:bg-blue-600/20 peer-checked:border-blue-500 peer-checked:text-blue-300 transition-all text-xs font-semibold">
-                                    Random Forest
-                                    <span class="block text-[10px] text-gray-400 font-normal">R²: 0.8606 | MAE: 30.3</span>
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="model_type" value="knn" class="peer sr-only">
-                                <div class="text-center p-2.5 rounded-xl border border-gray-700 bg-gray-900/60 peer-checked:bg-blue-600/20 peer-checked:border-blue-500 peer-checked:text-blue-300 transition-all text-xs font-semibold">
-                                    Scaled kNN (k=5)
-                                    <span class="block text-[10px] text-gray-400 font-normal">R²: 0.8612 | MAE: 28.1</span>
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="model_type" value="gbr" class="peer sr-only">
-                                <div class="text-center p-2.5 rounded-xl border border-gray-700 bg-gray-900/60 peer-checked:bg-blue-600/20 peer-checked:border-blue-500 peer-checked:text-blue-300 transition-all text-xs font-semibold">
-                                    Hist Gradient Boost
-                                    <span class="block text-[10px] text-gray-400 font-normal">R²: 0.8272 | MAE: 36.1</span>
-                                </div>
-                            </label>
+            <div class="row g-4">
+                <!-- Left Column: Interactive Policy Sliders -->
+                <div class="col-lg-6">
+                    <div class="p-4 rounded-4 bg-black border border-secondary h-100">
+                        <h4 class="fs-5 text-light mb-3"><i class="fa-solid fa-sliders text-success me-2"></i> Municipal Intervention Controls</h4>
+
+                        <!-- Slider 1: Traffic Reduction -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="sim_traffic" class="form-label small text-light fw-bold mb-0">
+                                    🚗 Vehicular Traffic Reduction (Odd-Even, Heavy Vehicle Curbs)
+                                </label>
+                                <span class="badge bg-primary fs-6" id="val_traffic">0%</span>
+                            </div>
+                            <input type="range" class="form-range" min="0" max="70" step="5" id="sim_traffic" value="0">
+                            <div class="d-flex justify-content-between small text-secondary" style="font-size: 0.72rem;">
+                                <span>0% (Status Quo)</span>
+                                <span>35% (Peak Odd-Even)</span>
+                                <span>70% (Zero-Emission Zone)</span>
+                            </div>
+                        </div>
+
+                        <!-- Slider 2: Dust Control -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="sim_dust" class="form-label small text-light fw-bold mb-0">
+                                    🏗️ Road & Construction Dust Suppression (Sprinklers, Halts)
+                                </label>
+                                <span class="badge bg-warning text-dark fs-6" id="val_dust">0%</span>
+                            </div>
+                            <input type="range" class="form-range" min="0" max="90" step="5" id="sim_dust" value="0">
+                            <div class="d-flex justify-content-between small text-secondary" style="font-size: 0.72rem;">
+                                <span>0% (Standard)</span>
+                                <span>45% (Anti-Smog Guns Active)</span>
+                                <span>90% (Strict Construction Ban)</span>
+                            </div>
+                        </div>
+
+                        <!-- Slider 3: Industrial Curb -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="sim_industry" class="form-label small text-light fw-bold mb-0">
+                                    🏭 Industrial & Thermal Emissions Curb (Fuel Shifts, Scrubber Mandates)
+                                </label>
+                                <span class="badge bg-danger fs-6" id="val_industry">0%</span>
+                            </div>
+                            <input type="range" class="form-range" min="0" max="60" step="5" id="sim_industry" value="0">
+                            <div class="d-flex justify-content-between small text-secondary" style="font-size: 0.72rem;">
+                                <span>0% (Full Operations)</span>
+                                <span>30% (Partial Grid Switch)</span>
+                                <span>60% (Clean Fuel Mandate)</span>
+                            </div>
+                        </div>
+
+                        <div class="p-2 rounded bg-dark border border-secondary text-secondary small" style="font-size: 0.76rem;">
+                            <i class="fa-solid fa-circle-info text-info me-1"></i>
+                            <strong>Data Science Note:</strong> Uses elasticity coefficients derived from multi-station CPCB observational data to simulate cross-pollutant interactions before ML regression re-scoring.
                         </div>
                     </div>
+                </div>
 
-                    <!-- Pollutant Inputs Matrix -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <!-- Right Column: Counterfactual Comparison & Impact Dashboard -->
+                <div class="col-lg-6">
+                    <div class="p-4 rounded-4 bg-black border border-secondary h-100 d-flex flex-column justify-content-between">
                         <div>
-                            <label class="block text-xs font-medium text-gray-300 mb-1">PM 2.5 (µg/m³)</label>
-                            <input type="number" step="0.1" min="0" max="1000" id="input_pm25" name="PM2.5" value="118.0" required
-                                class="w-full bg-gray-900 text-sm font-semibold text-white rounded-xl border border-gray-700 px-3.5 py-2 focus:outline-none focus:border-blue-500 transition-all">
+                            <h4 class="fs-5 text-light mb-3"><i class="fa-solid fa-chart-pie text-info me-2"></i> Projected Counterfactual Outcomes</h4>
+
+                            <!-- Side-by-Side AQI Comparison Cards -->
+                            <div class="row g-2 text-center mb-3">
+                                <div class="col-5">
+                                    <div class="p-3 rounded-3 bg-dark border border-secondary">
+                                        <div class="text-secondary small fw-bold">BASELINE AQI</div>
+                                        <div class="fs-2 fw-bold text-danger" id="sim_base_aqi">398</div>
+                                        <div class="badge bg-danger" id="sim_base_badge">Severe</div>
+                                        <div class="small text-secondary mt-2">
+                                            🚬 <b class="text-light" id="sim_base_cigs">11.2</b> cigs/day
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-2 d-flex flex-column justify-content-center align-items-center">
+                                    <div class="fs-3 text-success"><i class="fa-solid fa-arrow-right"></i></div>
+                                    <span class="badge bg-success small mt-1" id="sim_delta_badge">-0%</span>
+                                </div>
+
+                                <div class="col-5">
+                                    <div class="p-3 rounded-3 bg-dark border border-success">
+                                        <div class="text-secondary small fw-bold">SIMULATED AQI</div>
+                                        <div class="fs-2 fw-bold text-success" id="sim_projected_aqi">398</div>
+                                        <div class="badge bg-danger" id="sim_projected_badge">Severe</div>
+                                        <div class="small text-secondary mt-2">
+                                            🚬 <b class="text-light" id="sim_projected_cigs">11.2</b> cigs/day
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Public Health Dividend Box -->
+                            <div class="p-3 rounded-3 bg-dark border border-success mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-bold text-success"><i class="fa-solid fa-heart-pulse me-1"></i> Public Health Dividend</span>
+                                    <span class="badge bg-success" id="cigs_avoided_badge">0.0 Cigs Avoided</span>
+                                </div>
+                                <p class="small text-secondary mb-0" id="sim_health_story">
+                                    Adjust policy levers on the left to simulate reductions in toxic particulate matter and public respiratory exposure.
+                                </p>
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-300 mb-1">NO (µg/m³)</label>
-                            <input type="number" step="0.1" min="0" max="500" id="input_no" name="NO" value="22.0" required
-                                class="w-full bg-gray-900 text-sm font-semibold text-white rounded-xl border border-gray-700 px-3.5 py-2 focus:outline-none focus:border-blue-500 transition-all">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-300 mb-1">NO2 (µg/m³)</label>
-                            <input type="number" step="0.1" min="0" max="500" id="input_no2" name="NO2" value="38.0" required
-                                class="w-full bg-gray-900 text-sm font-semibold text-white rounded-xl border border-gray-700 px-3.5 py-2 focus:outline-none focus:border-blue-500 transition-all">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-300 mb-1">NOx (µg/m³)</label>
-                            <input type="number" step="0.1" min="0" max="600" id="input_nox" name="NOx" value="52.0" required
-                                class="w-full bg-gray-900 text-sm font-semibold text-white rounded-xl border border-gray-700 px-3.5 py-2 focus:outline-none focus:border-blue-500 transition-all">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-300 mb-1">SO2 (µg/m³)</label>
-                            <input type="number" step="0.1" min="0" max="500" id="input_so2" name="SO2" value="14.0" required
-                                class="w-full bg-gray-900 text-sm font-semibold text-white rounded-xl border border-gray-700 px-3.5 py-2 focus:outline-none focus:border-blue-500 transition-all">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-300 mb-1">CO (mg/m³)</label>
-                            <input type="number" step="0.01" min="0" max="50" id="input_co" name="CO" value="1.45" required
-                                class="w-full bg-gray-900 text-sm font-semibold text-white rounded-xl border border-gray-700 px-3.5 py-2 focus:outline-none focus:border-blue-500 transition-all">
+
+                        <!-- Simulated Concentrations Strip -->
+                        <div class="p-2 rounded bg-dark border border-secondary d-flex justify-content-between text-secondary small text-center" style="font-size: 0.75rem;">
+                            <div>PM2.5: <b class="text-white" id="sim_conc_pm25">247</b></div>
+                            <div>NO2: <b class="text-white" id="sim_conc_no2">36</b></div>
+                            <div>SO2: <b class="text-white" id="sim_conc_so2">16</b></div>
+                            <div>CO: <b class="text-white" id="sim_conc_co">2.1</b></div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
 
-                    <div class="flex items-center justify-between pt-2">
-                        <span class="text-xs text-gray-500 flex items-center space-x-1">
-                            <i data-lucide="info" class="w-3.5 h-3.5"></i>
-                            <span>Diurnal hour & seasonal features inferred from system clock</span>
-                        </span>
-                        <button type="submit" id="predictBtn" class="flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-lg shadow-blue-500/25 transition-all">
-                            <i data-lucide="zap" class="w-4 h-4"></i>
-                            <span>Run AQI Inference</span>
-                        </button>
+        <!-- SECTION 2.7: NATIONAL AQI HOTSPOT LEADERBOARD & CITY SHOWDOWN -->
+        <div class="glass-box mt-5" id="leaderboard">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-primary text-white fw-bold px-2 py-1">NATIONAL BENCHMARKS</span>
+                        <h2 class="fs-3 mb-0">National AQI Leaderboard & City Showdown</h2>
                     </div>
-                </form>
+                    <p class="text-secondary small mb-0">
+                        Real-time ranking of India's cleanest breathing zones versus severe industrial smog hotspots.
+                    </p>
+                </div>
+            </div>
 
-                <!-- Prediction Output Card (5 Cols) -->
-                <div class="lg:col-span-5 glass-card rounded-2xl p-6 border border-gray-700/60 flex flex-col justify-between space-y-4">
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Model Inference Output</span>
-                            <span id="outputModelBadge" class="text-[11px] font-medium text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
-                                Random Forest
+            <div class="row g-4">
+                <!-- Top 5 Cleanest Cities in India -->
+                <div class="col-lg-6">
+                    <div class="p-4 rounded-4 bg-black border border-success h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="fs-5 text-success mb-0">
+                                <i class="fa-solid fa-seedling me-2"></i> Top 5 Cleanest Cities in India
+                            </h4>
+                            <span class="badge bg-success">Pristine Air</span>
+                        </div>
+                        <div id="cleanestLeaderboardList" class="d-flex flex-column gap-2">
+                            <!-- Injected dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top 5 Most Polluted Hotspots -->
+                <div class="col-lg-6">
+                    <div class="p-4 rounded-4 bg-black border border-danger h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="fs-5 text-danger mb-0">
+                                <i class="fa-solid fa-triangle-exclamation me-2"></i> Top 5 Most Polluted Hotspots
+                            </h4>
+                            <span class="badge bg-danger">Severe Risk</span>
+                        </div>
+                        <div id="pollutedLeaderboardList" class="d-flex flex-column gap-2">
+                            <!-- Injected dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Head-to-Head City Compare Tool -->
+                <div class="col-12">
+                    <div class="p-4 rounded-4 bg-dark border border-secondary">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="fs-5 text-info mb-0">
+                                <i class="fa-solid fa-scale-balanced me-2"></i> Head-to-Head City Air Quality Showdown
+                            </h4>
+                            <span class="badge bg-info text-dark">Live Comparison</span>
+                        </div>
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-5">
+                                <label class="form-label small text-secondary fw-bold">Select City / Station A:</label>
+                                <select id="compareStationA" class="form-select bg-black text-white border-secondary">
+                                    <!-- Injected options -->
+                                </select>
+                            </div>
+                            <div class="col-md-2 text-center pt-md-4">
+                                <span class="badge bg-primary fs-5 px-3 py-2">VS</span>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small text-secondary fw-bold">Select City / Station B:</label>
+                                <select id="compareStationB" class="form-select bg-black text-white border-secondary">
+                                    <!-- Injected options -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Comparison Verdict Card -->
+                        <div id="compareVerdictCard" class="mt-4 p-3 rounded-3 bg-black border border-info">
+                            <!-- Injected comparison summary -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2.8: GEOSPATIAL AIR QUALITY HEATMAP (LEAFLET + DARK CANVAS) -->
+        <div class="glass-box mt-5" id="aqi-map">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-danger text-white fw-bold px-2 py-1">GEOSPATIAL TELEMETRY</span>
+                        <h2 class="fs-3 mb-0">National Air Quality Interactive Heatmap</h2>
+                    </div>
+                    <p class="text-secondary small mb-0">
+                        Explore continuous ambient air quality stations across India with real-time CPCB breakpoint color rings. Click any station to focus live dashboard.
+                    </p>
+                </div>
+                <div class="small text-secondary mt-2 mt-md-0">
+                    <span><span style="color:#00b050;">●</span> Good &nbsp;</span>
+                    <span><span style="color:#92d050;">●</span> Satisfactory &nbsp;</span>
+                    <span><span style="color:#ffff00;">●</span> Moderate &nbsp;</span>
+                    <span><span style="color:#ff9a00;">●</span> Poor &nbsp;</span>
+                    <span><span style="color:#ff0000;">●</span> Very Poor &nbsp;</span>
+                    <span><span style="color:#c00000;">●</span> Severe</span>
+                </div>
+            </div>
+
+            <!-- Leaflet Map Canvas Container -->
+            <div id="leafletAqiMap" style="height: 480px; width: 100%; border-radius: 1.4rem; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); z-index: 5;"></div>
+        </div>
+
+        <!-- SECTION 3: ARCHITECTURE & MORE (Exactly matching the uploaded screenshots!) -->
+        
+        <!-- Architecture 1: AirCast Forecasting Pipeline -->
+        <div class="glass-box mt-5" id="aircast-arch">
+            <h2 class="fs-3 mb-3">Project 1: AirCast Architecture & Details</h2>
+            <p class="text-secondary mb-4">
+                End-to-end automated daily time-series forecasting pipeline using SARIMAX model retrained with live CPCB data.
+            </p>
+
+            <!-- Flowchart Image (Screenshot 1) -->
+            <img src="/static/img/AirCast_Architecture_Flowchart.jpg" alt="AirCast Flowchart Architecture" class="arch-image">
+
+            <!-- The Story & Metrics -->
+            <div class="row g-4 mt-3">
+                <div class="col-md-6">
+                    <h4 class="fs-5 text-success"><i class="fa-solid fa-book-open me-2"></i> The Story</h4>
+                    <p class="small text-secondary leading-relaxed">
+                        After completing the AQI Calculator project, an idea sprouted: "We have the advantage of live data, can we make use of it and re-train the model every day to forecast AQI?"
+                        Here, it was reverse engineering - having the idea first, learning Time Series Analysis & Forecasting algorithms, and building this automated pipeline.
+                    </p>
+                    <h4 class="fs-5 text-success mt-3"><i class="fa-solid fa-gear me-2"></i> Algorithm & Input/Output</h4>
+                    <ul class="small text-secondary ps-3">
+                        <li><strong>Input:</strong> Historical daily AQI time series collected from CPCB.</li>
+                        <li><strong>Output:</strong> Next 5-7 days AQI forecast with confidence intervals.</li>
+                        <li><strong>Algorithm:</strong> SARIMAX (1, 0, 1), (1, 0, 1, 7) with seasonal differencing.</li>
+                    </ul>
+                </div>
+
+                <div class="col-md-6">
+                    <h4 class="fs-5 text-success"><i class="fa-solid fa-chart-line me-2"></i> Model Metrics & Data</h4>
+                    <ul class="small text-secondary ps-3">
+                        <li><strong>Data Source:</strong> CPCB (Central Pollution Control Board).</li>
+                        <li><strong>Dataset Type:</strong> Daily continuous time-series (Sector-51 Gurugram).</li>
+                        <li><strong>Dataset Size:</strong> 1,869 daily records (2020 to 2025/2026).</li>
+                        <li><strong>Mean Absolute Percentage Error (MAPE):</strong> 13.14%</li>
+                        <li><strong>Mean Absolute Error (MAE):</strong> 30.34 points</li>
+                    </ul>
+                    <div class="p-3 bg-dark rounded border border-secondary small text-secondary">
+                        <i class="fa-solid fa-clock-rotate-left me-1 text-info"></i>
+                        <strong>Automation:</strong> Hourly data collection cron job assimilated with daily model retraining triggered at 1 AM.
+                    </div>
+
+                    <!-- Working Pipeline Live Runner (Matching the Architecture Flowchart!) -->
+                    <div class="mt-4 p-3 rounded-4 bg-black border border-secondary">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-light">
+                                <i class="fa-solid fa-satellite-dish text-success me-1"></i> Live Architecture Pipeline Status
                             </span>
+                            <span class="badge bg-success" id="pipelineStatusBadge">Cron Active (Hourly)</span>
                         </div>
-
-                        <!-- Side by Side Values: ML vs CPCB Formula -->
-                        <div class="grid grid-cols-2 gap-4 my-5">
-                            <div class="p-4 rounded-xl bg-gray-900/90 border border-gray-800 text-center">
-                                <span class="text-xs text-gray-400 font-medium">ML Regressor</span>
-                                <div id="outputPredictedAqi" class="text-4xl font-extrabold text-white mt-1">162</div>
-                                <span id="outputCategoryPill" class="inline-block mt-2 px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                                    Moderate
-                                </span>
-                            </div>
-
-                            <div class="p-4 rounded-xl bg-gray-900/90 border border-gray-800 text-center">
-                                <span class="text-xs text-gray-400 font-medium">CPCB Breakpoint</span>
-                                <div id="outputCpcbAqi" class="text-4xl font-extrabold text-gray-200 mt-1">165</div>
-                                <span id="outputDominantPollutantPill" class="inline-block mt-2 px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-gray-800 text-gray-300">
-                                    Dominant: PM2.5
-                                </span>
-                            </div>
+                        <div class="small text-secondary mb-2" id="pipelineInfoText">
+                            Model: <b>SARIMAX(1,0,1)(1,0,1,7)</b> | Last MAPE: <b class="text-success">13.14%</b> (Gate &le; 30% Passed)
                         </div>
-
-                        <!-- Sub-Indices Progress Grid -->
-                        <div class="space-y-2 text-xs">
-                            <div class="flex justify-between text-gray-400 text-[11px] font-semibold border-b border-gray-800 pb-1">
-                                <span>Pollutant Sub-Index</span>
-                                <span>Individual Value</span>
-                            </div>
-                            <div class="flex items-center justify-between text-gray-300">
-                                <span>PM 2.5 Sub-Index</span>
-                                <span id="sub_pm25" class="font-bold text-amber-400">165.0</span>
-                            </div>
-                            <div class="flex items-center justify-between text-gray-300">
-                                <span>NO2 Sub-Index</span>
-                                <span id="sub_no2" class="font-medium text-emerald-400">47.5</span>
-                            </div>
-                            <div class="flex items-center justify-between text-gray-300">
-                                <span>SO2 Sub-Index</span>
-                                <span id="sub_so2" class="font-medium text-emerald-400">17.5</span>
-                            </div>
-                            <div class="flex items-center justify-between text-gray-300">
-                                <span>CO Sub-Index</span>
-                                <span id="sub_co" class="font-medium text-emerald-400">72.5</span>
-                            </div>
+                        <button type="button" class="btn btn-sm btn-outline-success w-100 fw-bold mb-2" id="triggerPipelineBtn">
+                            <i class="fa-solid fa-play me-1"></i> Trigger Pipeline Retraining Now
+                        </button>
+                        <div id="pipelineConsole" class="p-2 rounded bg-dark border border-secondary small text-secondary font-monospace" style="height: 120px; overflow-y: auto; font-size: 0.78rem;">
+                            <div>[00:00:00] Initialized AirCast cron scheduler.</div>
+                            <div>[Cron Loop] Hourly sensor collection active for Gurugram stations.</div>
+                            <div>[Decision Gate] Test MAPE: 13.14% &le; 30% &rarr; Model deployment verified.</div>
                         </div>
-                    </div>
-
-                    <!-- Quick Guidance -->
-                    <div class="p-3 rounded-xl bg-blue-950/30 border border-blue-900/40 text-[11px] text-blue-300 leading-relaxed" id="outputAdvisorySnippet">
-                        <strong>System Engineering Note:</strong> Our dual-path architecture verifies empirical non-linear regression against Indian Central Pollution Control Board (CPCB) NAQI piecewise breakpoints.
                     </div>
                 </div>
             </div>
-        </section>
+        </div>
 
-        <!-- SECTION 3: AIRCAST SARIMAX 7-DAY FORECASTING -->
-        <section id="forecast-section" class="glass-card rounded-3xl p-6 lg:p-8 space-y-6">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-5">
-                <div>
-                    <div class="flex items-center space-x-2">
-                        <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <i data-lucide="trending-up" class="w-5 h-5"></i>
-                        </span>
-                        <h2 class="text-xl font-bold text-white">AirCast Time-Series Forecasting (SARIMAX)</h2>
-                    </div>
-                    <p class="text-xs text-gray-400 mt-1">
-                        Autoregressive Integrated Moving Average with Seasonal 7-day diurnal periodicity and 95% Confidence Intervals.
+        <!-- Architecture 2: AQI Calculator Pipeline (Screenshot 2) -->
+        <div class="glass-box mt-5" id="calculator-arch">
+            <h2 class="fs-3 mb-3">Project 2: AQI Calculator Architecture & Details</h2>
+            <p class="text-secondary mb-4">
+                Predictive Machine Learning model trained to predict Air Quality Index based on input pollutant concentrations.
+            </p>
+
+            <!-- Flowchart Image (Screenshot 2) -->
+            <img src="/static/img/AQI_Calculator_Architecture_Flowchart.png" alt="AQI Calculator Flowchart Architecture" class="arch-image">
+
+            <!-- The Story & Metrics -->
+            <div class="row g-4 mt-3">
+                <div class="col-md-6">
+                    <h4 class="fs-5 text-info"><i class="fa-solid fa-book-open me-2"></i> The Story</h4>
+                    <p class="small text-secondary leading-relaxed">
+                        Built as an end-to-end Machine Learning project to calculate the Air Quality Index given physical criteria pollutant concentrations (PM2.5, NO, NO2, NOx, SO2, CO) from monitoring stations in Gurugram.
                     </p>
+                    <h4 class="fs-5 text-info mt-3"><i class="fa-solid fa-sliders me-2"></i> Input & Output</h4>
+                    <ul class="small text-secondary ps-3">
+                        <li><strong>Input:</strong> Pollutant concentrations [PM2.5, NO, NO2, NOx, SO2, CO] + temporal features [Day, Month, Week, Hour].</li>
+                        <li><strong>Output:</strong> Predicted Air Quality Index (AQI) & CPCB scale category.</li>
+                        <li><strong>Real-time Inference:</strong> Sub-10ms user inference via REST endpoint.</li>
+                    </ul>
                 </div>
 
-                <div class="flex items-center space-x-2 text-xs text-gray-400 bg-gray-900/80 px-3 py-1.5 rounded-xl border border-gray-800">
-                    <span class="font-semibold text-gray-300">Model:</span>
-                    <span>SARIMAX(1,0,1)(1,0,1,7)</span>
-                    <span class="text-gray-600">|</span>
-                    <span class="text-emerald-400 font-semibold">MAPE: 13.1%</span>
-                </div>
-            </div>
-
-            <!-- Forecast 7-Day Cards Carousel -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3" id="forecastCardsContainer">
-                <!-- Dynamically populated via JS -->
-            </div>
-
-            <!-- Interactive Plotly Chart Container -->
-            <div class="glass-card rounded-2xl p-4 border border-gray-800">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-gray-300">Trajectory: Historical Context + 7-Day Forecast with 95% Prediction Interval</span>
-                    <div class="flex items-center space-x-3 text-[11px] text-gray-400">
-                        <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 bg-blue-500 rounded-full inline-block"></span><span>Actual AQI</span></span>
-                        <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 bg-emerald-400 rounded-full inline-block"></span><span>Forecast Mean</span></span>
-                        <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 bg-emerald-500/20 border border-emerald-500/40 rounded inline-block"></span><span>95% CI</span></span>
-                    </div>
-                </div>
-                <div id="forecastPlotlyChart" class="w-full h-80"></div>
-            </div>
-        </section>
-
-        <!-- SECTION 4: WHAT-IF POLICY & ENVIRONMENTAL SCENARIO SIMULATOR -->
-        <section id="simulation-section" class="glass-card rounded-3xl p-6 lg:p-8 space-y-6">
-            <div class="border-b border-gray-800 pb-5">
-                <div class="flex items-center space-x-2">
-                    <span class="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                        <i data-lucide="sliders" class="w-5 h-5"></i>
-                    </span>
-                    <h2 class="text-xl font-bold text-white">Environmental Policy "What-If" Scenario Simulator</h2>
-                </div>
-                <p class="text-xs text-gray-400 mt-1">
-                    Simulate actionable urban air quality interventions (e.g., Odd-Even traffic rationing, anti-smog dust mitigation, industrial curbs) and model anticipated AQI reduction.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <!-- Sliders (7 Cols) -->
-                <div class="lg:col-span-7 space-y-6">
-                    <div>
-                        <div class="flex justify-between text-xs font-medium text-gray-300 mb-2">
-                            <span>Vehicular Traffic Curtailment (Odd-Even / EV Fleets)</span>
-                            <span id="sliderTrafficVal" class="text-blue-400 font-bold">30%</span>
-                        </div>
-                        <input type="range" id="sliderTraffic" min="0" max="80" step="5" value="30"
-                            class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500">
-                        <span class="text-[10px] text-gray-500 mt-1 block">Primary Impact: Reduces NOx, CO, and traffic-induced coarse particulate.</span>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between text-xs font-medium text-gray-300 mb-2">
-                            <span>Construction & Road Dust Suppression (Misting / Sweeping)</span>
-                            <span id="sliderDustVal" class="text-emerald-400 font-bold">25%</span>
-                        </div>
-                        <input type="range" id="sliderDust" min="0" max="70" step="5" value="25"
-                            class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
-                        <span class="text-[10px] text-gray-500 mt-1 block">Primary Impact: Directly mitigates high-concentration PM2.5 and PM10 plumes.</span>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between text-xs font-medium text-gray-300 mb-2">
-                            <span>Industrial & Diesel Generator Curtailment</span>
-                            <span id="sliderIndustryVal" class="text-amber-400 font-bold">20%</span>
-                        </div>
-                        <input type="range" id="sliderIndustry" min="0" max="60" step="5" value="20"
-                            class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
-                        <span class="text-[10px] text-gray-500 mt-1 block">Primary Impact: Suppresses point-source SO2 and secondary aerosol formation.</span>
-                    </div>
-
-                    <button id="runSimulationBtn" class="w-full py-2.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-semibold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2">
-                        <i data-lucide="play" class="w-4 h-4"></i>
-                        <span>Calculate Projected Policy Impact</span>
-                    </button>
-                </div>
-
-                <!-- Simulation Result Card (5 Cols) -->
-                <div class="lg:col-span-5 p-6 rounded-2xl bg-gray-900/90 border border-gray-800 space-y-5 text-center">
-                    <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Simulation Projected Outcome</span>
-
-                    <div class="flex items-center justify-center space-x-6 my-4">
-                        <div>
-                            <span class="text-xs text-gray-400 block">Baseline AQI</span>
-                            <span id="simBaselineAqi" class="text-3xl font-bold text-gray-300">165</span>
-                            <span id="simBaselineCat" class="block text-[10px] font-semibold text-amber-400">Moderate</span>
-                        </div>
-                        <div class="text-gray-500">
-                            <i data-lucide="arrow-right" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <span class="text-xs text-emerald-400 font-semibold block">Simulated AQI</span>
-                            <span id="simResultAqi" class="text-4xl font-extrabold text-emerald-400">112</span>
-                            <span id="simResultCat" class="block text-[10px] font-semibold text-emerald-400">Moderate</span>
-                        </div>
-                    </div>
-
-                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
-                        <div class="flex items-center justify-center space-x-1.5 font-bold">
-                            <i data-lucide="trending-down" class="w-4 h-4"></i>
-                            <span id="simImprovementText">Expected 32.1% AQI Improvement</span>
-                        </div>
-                        <p class="text-[11px] text-gray-300 mt-1">Significant drop in inhalable particulate load across the metropolitan air shed.</p>
-                    </div>
+                <div class="col-md-6">
+                    <h4 class="fs-5 text-info"><i class="fa-solid fa-database me-2"></i> Dataset & Performance</h4>
+                    <ul class="small text-secondary ps-3">
+                        <li><strong>Data Points:</strong> 147,531 hourly records compiled across 4 Gurugram stations.</li>
+                        <li><strong>Missing Values:</strong> Resolved 30% missing sensor values via iterative spline imputation.</li>
+                        <li><strong>Algorithms:</strong> Random Forest Regressor & Scaled kNN ($k=5$).</li>
+                        <li><strong>R-Squared (R²):</strong> 0.8606 (86.1% variance explained).</li>
+                        <li><strong>Mean Absolute Error (MAE):</strong> 28.1 - 30.3 pts.</li>
+                    </ul>
                 </div>
             </div>
-        </section>
+        </div>
 
-        <!-- SECTION 5: MODEL BENCHMARKS & FEATURE IMPORTANCE -->
-        <section id="benchmarks-section" class="glass-card rounded-3xl p-6 lg:p-8 space-y-6">
-            <div class="border-b border-gray-800 pb-5">
-                <div class="flex items-center space-x-2">
-                    <span class="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                        <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
-                    </span>
-                    <h2 class="text-xl font-bold text-white">Statistical Model Benchmarks & Feature Importance</h2>
-                </div>
-                <p class="text-xs text-gray-400 mt-1">
-                    Comparative evaluation across 33,400+ empirical CPCB observations. Highlighting statistical robustness for analytics evaluation.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <!-- Feature Importance Chart (6 Cols) -->
-                <div class="lg:col-span-6 glass-card rounded-2xl p-4 border border-gray-800">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold text-gray-300">Feature Importance Breakdown (Random Forest Gini Impurity)</span>
-                        <span class="text-[10px] text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">PM2.5 Dominance: 65.2%</span>
-                    </div>
-                    <div id="featureImportanceChart" class="w-full h-72"></div>
-                </div>
-
-                <!-- Benchmarks Table (6 Cols) -->
-                <div class="lg:col-span-6 glass-card rounded-2xl p-4 border border-gray-800 overflow-x-auto">
-                    <span class="text-xs font-semibold text-gray-300 block mb-3">Model Accuracy Comparison Table</span>
-                    <table class="w-full text-left text-xs">
-                        <thead>
-                            <tr class="border-b border-gray-800 text-gray-400 uppercase text-[10px] tracking-wider">
-                                <th class="pb-2">Architecture</th>
-                                <th class="pb-2">R² Score</th>
-                                <th class="pb-2">MAE</th>
-                                <th class="pb-2">RMSE</th>
-                                <th class="pb-2">MAPE</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-800/60 font-medium text-gray-200" id="benchmarkTableBody">
-                            <tr>
-                                <td class="py-2.5 flex items-center space-x-1.5 font-bold text-blue-400">
-                                    <span>Random Forest Regressor</span>
-                                    <span class="px-1.5 py-0.2 bg-blue-500/20 text-[9px] rounded text-blue-300">Production</span>
-                                </td>
-                                <td class="py-2.5 text-emerald-400 font-bold">0.8606</td>
-                                <td class="py-2.5">30.34</td>
-                                <td class="py-2.5">45.85</td>
-                                <td class="py-2.5 text-emerald-400">17.10%</td>
-                            </tr>
-                            <tr>
-                                <td class="py-2.5 font-semibold text-gray-300">Scaled Distance-Weighted kNN</td>
-                                <td class="py-2.5 text-emerald-400 font-bold">0.8612</td>
-                                <td class="py-2.5">28.10</td>
-                                <td class="py-2.5">45.75</td>
-                                <td class="py-2.5 text-emerald-400">15.33%</td>
-                            </tr>
-                            <tr>
-                                <td class="py-2.5 text-gray-300">Hist Gradient Boosting</td>
-                                <td class="py-2.5 text-blue-400">0.8272</td>
-                                <td class="py-2.5">36.15</td>
-                                <td class="py-2.5">51.04</td>
-                                <td class="py-2.5">20.80%</td>
-                            </tr>
-                            <tr>
-                                <td class="py-2.5 text-gray-400">Ridge Regression (Baseline)</td>
-                                <td class="py-2.5 text-red-400">0.4914</td>
-                                <td class="py-2.5">69.62</td>
-                                <td class="py-2.5">87.57</td>
-                                <td class="py-2.5 text-red-400">45.90%</td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <div class="mt-4 p-3 rounded-xl bg-gray-900 border border-gray-800 text-[11px] text-gray-400 leading-relaxed">
-                        <strong class="text-gray-300">Evaluation Insight:</strong> Standard linear regression collapses (R²: 0.4914) due to atmospheric non-linearities and piecewise breakpoint dynamics. Tree ensembles and distance-scaled neighbors capture atmospheric chemistry correlations with high fidelity.
+        <!-- SECTION 4: FREQUENTLY ASKED QUESTIONS (Matching aircastaqi.netlify.app) -->
+        <div class="glass-box mt-5" id="faqs">
+            <h2 class="fs-3 mb-4">Frequently Asked Questions</h2>
+            
+            <div class="accordion" id="faqAccordion">
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="h1">
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#c1">
+                            1. What is Air Quality Index (AQI)?
+                        </button>
+                    </h2>
+                    <div id="c1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            The Air Quality Index (AQI) is a standard scale developed by environmental protection agencies (such as India's Central Pollution Control Board - CPCB) to translate complex air pollution measurements into a simple single numerical value and color-coded health advisory for the general public.
+                        </div>
                     </div>
                 </div>
-            </div>
-        </section>
 
-    </main>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="h2">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c2">
+                            2. How is AQI calculated in India?
+                        </button>
+                    </h2>
+                    <div id="c2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            In India, the National AQI standard calculates individual sub-indices for up to eight pollutants (PM2.5, PM10, NO2, SO2, CO, O3, NH3, and Pb) using piecewise linear interpolation breakpoints. The overall AQI is the maximum of all computed sub-indices, provided at least three pollutants are present and at least one of them is either PM2.5 or PM10.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="h3">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c3">
+                            3. What are the six AQI categories and their health impacts?
+                        </button>
+                    </h2>
+                    <div id="c3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2"><span class="scale-pill" style="background:#00b050;">Good (0-50):</span> Minimal health impact. Ideal for outdoor workouts.</li>
+                                <li class="mb-2"><span class="scale-pill" style="background:#92d050;">Satisfactory (51-100):</span> Minor breathing discomfort to sensitive individuals.</li>
+                                <li class="mb-2"><span class="scale-pill" style="background:#ffff00;">Moderate (101-200):</span> Breathing discomfort to people with asthma, lung, or heart conditions.</li>
+                                <li class="mb-2"><span class="scale-pill" style="background:#ff9a00; color:#fff;">Poor (201-300):</span> Breathing discomfort to most people on prolonged exposure.</li>
+                                <li class="mb-2"><span class="scale-pill" style="background:#ff0000; color:#fff;">Very Poor (301-400):</span> Respiratory illness on prolonged exposure.</li>
+                                <li><span class="scale-pill" style="background:#c00000; color:#fff;">Severe (401-500+):</span> Affects healthy people and seriously impacts those with existing illnesses.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="h4">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c4">
+                            4. How can I protect myself during Poor or Severe AQI days?
+                        </button>
+                    </h2>
+                    <div id="c4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            During Severe smog episodes, use N95 or FFP2 respirators when stepping outdoors, avoid vigorous outdoor morning exercise, keep indoor windows closed, and use HEPA air purifiers indoors.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
 
     <!-- Footer -->
-    <footer class="border-t border-gray-800 bg-gray-950/80 py-8 text-xs text-gray-400">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="flex items-center space-x-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>AirCast 2.0 Enterprise Analytics Platform</span>
-                <span class="text-gray-600">|</span>
-                <span>Powered by CPCB NAQI & Scikit-Learn</span>
-            </div>
-            <div class="flex items-center space-x-4">
-                <a href="/api/health" target="_blank" class="hover:text-gray-200">API Health</a>
-                <a href="/api/forecast" target="_blank" class="hover:text-gray-200">Forecast JSON</a>
-                <a href="/api/stations" target="_blank" class="hover:text-gray-200">Live Stations API</a>
-            </div>
+    <footer class="text-center py-4 text-secondary small border-top border-dark mt-5">
+        <div class="container">
+            <p class="mb-1">AirCast AQI - Real-Time Air Quality Analytics & Time Series Forecasting</p>
+            <p class="mb-0">Built with Python, Flask, Scikit-Learn, Statsmodels, and Plotly.js</p>
         </div>
     </footer>
 
-    <!-- App JavaScript Logic -->
-    <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-        // State Store
+    <!-- Starfield Animation Script -->
+    <script>
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        const numStars = 180;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        for (let i = 0; i < numStars; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 1.4 + 0.3,
+                vx: (Math.random() - 0.5) * 0.2,
+                vy: (Math.random() - 0.5) * 0.2,
+                alpha: Math.random() * 0.8 + 0.2
+            });
+        }
+
+        function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let s of stars) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                s.x += s.vx;
+                s.y += s.vy;
+                if (s.x < 0) s.x = canvas.width;
+                if (s.x > canvas.width) s.x = 0;
+                if (s.y < 0) s.y = canvas.height;
+                if (s.y > canvas.height) s.y = 0;
+            }
+            requestAnimationFrame(drawStars);
+        }
+        drawStars();
+    </script>
+
+    <!-- Leaflet JS for Geospatial Heatmap -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Application Controller Logic -->
+    <script>
         let currentStation = 'gurugram_sector51';
-        let liveData = null;
+        let currentStationData = null;
+
+        // Color scale helper according to Indian CPCB standard
+        function getCpcbColor(aqi) {
+            if (aqi <= 50) return '#00b050';
+            if (aqi <= 100) return '#92d050';
+            if (aqi <= 200) return '#ffff00';
+            if (aqi <= 300) return '#ff9a00';
+            if (aqi <= 400) return '#ff0000';
+            return '#c00000';
+        }
 
         // Fetch and load station telemetry
-        async function loadStationTelemetry(stationId) {
+        async function fetchStationData(stationId) {
             try {
                 const res = await fetch(`/api/stations/${stationId}`);
                 const json = await res.json();
                 if (json.success) {
-                    liveData = json.data;
-                    updateLiveUI(liveData);
+                    currentStationData = json.data;
+                    renderStationUI(currentStationData);
                 }
-            } catch (err) {
-                console.error("Telemetry fetch failed:", err);
+            } catch (e) {
+                console.error("Error fetching station telemetry:", e);
             }
         }
 
-        // Update Hero & Pollutant Tiles
-        function updateLiveUI(data) {
-            document.getElementById('heroStationName').textContent = data.station_name;
-            document.getElementById('currentStationAddress').textContent = `${data.station_name}, ${data.state}`;
-            document.getElementById('heroAqiNumber').textContent = data.aqi;
-            document.getElementById('heroDominantPollutant').textContent = `${data.dominant_pollutant}`;
-            document.getElementById('heroTimestamp').textContent = `Telemetry: ${data.timestamp}`;
-
-            // Update telemetry source badge
-            if (data.is_live) {
-                document.getElementById('telemetrySourceText').textContent = "Live Telemetry: Open-Meteo & Ground Assimilation";
-                document.getElementById('telemetrySourcePill').className = "flex items-center space-x-2 text-xs bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full text-emerald-400";
+        function getMascotSvg(mood) {
+            if (mood === 'severe_coughing') {
+                // Red Smog, Gas Mask / Respirator, Coughing/Sweat drops (Matching Screenshot 2)
+                return `
+                <svg viewBox="0 0 120 120" width="120" height="120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="60" cy="98" rx="42" ry="12" fill="rgba(255, 60, 60, 0.35)" />
+                    <circle cx="60" cy="52" r="34" fill="#ffb4a2" stroke="#e07a5f" stroke-width="2.5"/>
+                    <path d="M30 46 C32 26, 88 26, 90 46 C86 34, 72 30, 60 30 C48 30, 34 34, 30 46 Z" fill="#4a2810" />
+                    <path d="M44 45 L52 48 M44 48 L52 45" stroke="#3d1e1e" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M68 45 L76 48 M68 48 L76 45" stroke="#3d1e1e" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M78 36 C78 33, 82 28, 82 28 C82 28, 86 33, 86 36 C86 38.2, 84.2 40, 82 40 C79.8 40, 78 38.2, 78 36 Z" fill="#64b5f6" />
+                    <path d="M42 56 C42 50, 78 50, 78 56 L74 76 C74 82, 46 82, 46 76 Z" fill="#3a3d40" stroke="#1f2224" stroke-width="2"/>
+                    <ellipse cx="60" cy="72" rx="14" ry="10" fill="#c00000" stroke="#7e0023" stroke-width="2"/>
+                    <circle cx="60" cy="72" r="5" fill="#1f2224" />
+                    <path d="M60 82 C60 92, 40 92, 38 102" stroke="#ff9a00" stroke-width="4" stroke-linecap="round" fill="none"/>
+                    <path d="M60 82 C60 94, 76 94, 80 102" stroke="#ff9a00" stroke-width="4" stroke-linecap="round" fill="none"/>
+                </svg>`;
+            } else if (mood === 'unhealthy_mask') {
+                return `
+                <svg viewBox="0 0 120 120" width="120" height="120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="60" cy="98" rx="38" ry="10" fill="rgba(255, 154, 0, 0.3)" />
+                    <circle cx="60" cy="52" r="34" fill="#ffd166" stroke="#f4a261" stroke-width="2.5"/>
+                    <path d="M30 46 C32 26, 88 26, 90 46 C86 34, 72 30, 60 30 C48 30, 34 34, 30 46 Z" fill="#333" />
+                    <circle cx="48" cy="46" r="4" fill="#222"/>
+                    <circle cx="72" cy="46" r="4" fill="#222"/>
+                    <path d="M42 56 C42 52, 78 52, 78 56 L74 74 C74 80, 46 80, 46 74 Z" fill="#ffffff" stroke="#ced4da" stroke-width="2"/>
+                    <line x1="38" y1="60" x2="44" y2="58" stroke="#ffffff" stroke-width="2"/>
+                    <line x1="76" y1="58" x2="82" y2="60" stroke="#ffffff" stroke-width="2"/>
+                    <path d="M52 64 L68 64" stroke="#e9ecef" stroke-width="2"/>
+                </svg>`;
+            } else if (mood === 'moderate_sensitive') {
+                return `
+                <svg viewBox="0 0 120 120" width="120" height="120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="60" cy="98" rx="36" ry="9" fill="rgba(255, 255, 0, 0.25)" />
+                    <circle cx="60" cy="52" r="34" fill="#ffea9f" stroke="#e9c46a" stroke-width="2"/>
+                    <path d="M30 46 C32 26, 88 26, 90 46 C86 34, 72 30, 60 30 C48 30, 34 34, 30 46 Z" fill="#2b2d42" />
+                    <circle cx="48" cy="48" r="3.5" fill="#222"/>
+                    <circle cx="72" cy="48" r="3.5" fill="#222"/>
+                    <path d="M54 64 Q60 68 66 64" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+                </svg>`;
             } else {
-                document.getElementById('telemetrySourceText').textContent = "CPCB Ground Baseline Telemetry";
-                document.getElementById('telemetrySourcePill').className = "flex items-center space-x-2 text-xs bg-blue-500/10 border border-blue-500/30 px-3 py-1.5 rounded-full text-blue-400";
+                return `
+                <svg viewBox="0 0 120 120" width="120" height="120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="60" cy="98" rx="42" ry="12" fill="rgba(0, 176, 80, 0.35)" />
+                    <path d="M24 38 Q30 30 38 32 Q36 42 24 38 Z" fill="#00b050" />
+                    <path d="M96 38 Q90 30 82 32 Q84 42 96 38 Z" fill="#92d050" />
+                    <circle cx="60" cy="52" r="34" fill="#a7f3d0" stroke="#10b981" stroke-width="2.5"/>
+                    <path d="M44 48 Q48 42 52 48" stroke="#065f46" stroke-width="3" stroke-linecap="round" fill="none"/>
+                    <path d="M68 48 Q72 42 76 48" stroke="#065f46" stroke-width="3" stroke-linecap="round" fill="none"/>
+                    <ellipse cx="42" cy="56" rx="5" ry="3" fill="#fb7185" opacity="0.6"/>
+                    <ellipse cx="78" cy="56" rx="5" ry="3" fill="#fb7185" opacity="0.6"/>
+                    <path d="M50 60 Q60 74 70 60 Z" fill="#065f46"/>
+                    <path d="M54 63 Q60 68 66 63" fill="#f43f5e"/>
+                </svg>`;
             }
-
-            // Category badge & color
-            const catBadge = document.getElementById('heroCategoryBadge');
-            catBadge.textContent = data.category;
-            catBadge.style.color = data.color;
-            catBadge.style.borderColor = data.color;
-
-            // Circular progress ring (dasharray 264)
-            const circle = document.getElementById('heroAqiCircle');
-            circle.style.stroke = data.color;
-            const progress = Math.min(1.0, data.aqi / 500.0);
-            const offset = 264 - (progress * 264);
-            circle.style.strokeDashoffset = offset;
-
-            // Pollutants
-            const p = data.pollutants;
-            document.getElementById('val_pm25').textContent = p['PM2.5'].value;
-            document.getElementById('val_no2').textContent = p['NO2'].value;
-            document.getElementById('val_so2').textContent = p['SO2'].value;
-            document.getElementById('val_co').textContent = p['CO'].value;
-            document.getElementById('val_no').textContent = p['NO'].value;
-            document.getElementById('val_nox').textContent = p['NOx'].value;
-
-            // Bar widths
-            document.getElementById('bar_pm25').style.width = Math.min(100, (p['PM2.5'].value / 150) * 100) + '%';
-            document.getElementById('bar_no2').style.width = Math.min(100, (p['NO2'].value / 80) * 100) + '%';
-            document.getElementById('bar_so2').style.width = Math.min(100, (p['SO2'].value / 80) * 100) + '%';
-            document.getElementById('bar_co').style.width = Math.min(100, (p['CO'].value / 2.0) * 100) + '%';
-            document.getElementById('bar_no').style.width = Math.min(100, (p['NO'].value / 60) * 100) + '%';
-            document.getElementById('bar_nox').style.width = Math.min(100, (p['NOx'].value / 100) * 100) + '%';
-
-            // Also update Simulation baseline inputs
-            document.getElementById('simBaselineAqi').textContent = data.aqi;
-            document.getElementById('simBaselineCat').textContent = data.category;
-            document.getElementById('simBaselineCat').style.color = data.color;
         }
 
-        // Prefill form from active telemetry
-        document.getElementById('prefillStationBtn').addEventListener('click', () => {
-            if (!liveData) return;
-            const p = liveData.pollutants;
-            document.getElementById('input_pm25').value = p['PM2.5'].value;
-            document.getElementById('input_no').value = p['NO'].value;
-            document.getElementById('input_no2').value = p['NO2'].value;
-            document.getElementById('input_nox').value = p['NOx'].value;
-            document.getElementById('input_so2').value = p['SO2'].value;
-            document.getElementById('input_co').value = p['CO'].value;
-        });
+        function renderStationUI(data) {
+            // Update Atmospheric Hero Weather Banner (Matching Screenshot 2)
+            const heroTitle = document.getElementById('heroStationTitle');
+            if (heroTitle) heroTitle.textContent = `${data.station_name} Air Quality Index (AQI) | Air Pollution`;
+            const heroAqi = document.getElementById('heroAqiNumber');
+            if (heroAqi) heroAqi.textContent = data.aqi;
+            const heroCatBadge = document.getElementById('heroCategoryBadge');
+            if (heroCatBadge) {
+                heroCatBadge.textContent = data.category;
+                heroCatBadge.style.backgroundColor = data.color;
+                heroCatBadge.style.color = (data.category === 'Moderate' || data.category === 'Satisfactory') ? '#000' : '#fff';
+            }
 
-        // Handle ML Prediction Submission
-        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('predictBtn');
-            btn.disabled = true;
-            btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i><span>Inferring...</span>`;
-            lucide.createIcons();
+            const heroPm25 = document.getElementById('heroPm25Val');
+            if (heroPm25) heroPm25.textContent = data.pollutants['PM2.5'].value;
+            const pm10Val = data.pollutants['PM10'] ? data.pollutants['PM10'].value : (data.pollutants['PM2.5'].value * 1.2).toFixed(1);
+            const heroPm10 = document.getElementById('heroPm10Val');
+            if (heroPm10) heroPm10.textContent = pm10Val;
 
-            const modelType = document.querySelector('input[name="model_type"]:checked').value;
-            const payload = {
-                "PM2.5": parseFloat(document.getElementById('input_pm25').value),
-                "NO": parseFloat(document.getElementById('input_no').value),
-                "NO2": parseFloat(document.getElementById('input_no2').value),
-                "NOx": parseFloat(document.getElementById('input_nox').value),
-                "SO2": parseFloat(document.getElementById('input_so2').value),
-                "CO": parseFloat(document.getElementById('input_co').value),
-                "model_type": modelType
+            // Needle on Spectrum Bar
+            const needlePct = Math.min(96, Math.max(2, (data.aqi / 500) * 100));
+            const needleEl = document.getElementById('heroAqiNeedle');
+            if (needleEl) needleEl.style.left = `${needlePct}%`;
+
+            // Weather Widget
+            const tVal = document.getElementById('heroTempVal');
+            if (tVal) tVal.textContent = data.temp || '24 °C';
+            const cVal = document.getElementById('heroConditionVal');
+            if (cVal) cVal.textContent = data.weather_condition || 'Hazy';
+            const hVal = document.getElementById('heroHumidityVal');
+            if (hVal) hVal.textContent = data.humidity || '52%';
+            const wVal = document.getElementById('heroWindVal');
+            if (wVal) wVal.textContent = data.wind_speed || '5 km/h';
+            const uvVal = document.getElementById('heroUvVal');
+            if (uvVal) uvVal.textContent = data.uv_index || '0';
+
+            // Rank Statement Banner
+            const rankBadge = document.getElementById('heroRankBadge');
+            if (rankBadge) {
+                if (data.aqi > 400) {
+                    rankBadge.className = 'badge bg-danger px-2 py-1';
+                    rankBadge.textContent = 'Severe Hotspot';
+                } else if (data.aqi > 200) {
+                    rankBadge.className = 'badge bg-warning text-dark px-2 py-1';
+                    rankBadge.textContent = 'High Smog Alert';
+                } else {
+                    rankBadge.className = 'badge bg-success px-2 py-1';
+                    rankBadge.textContent = 'Clean Metro';
+                }
+            }
+            const rankText = document.getElementById('heroRankText');
+            if (rankText) rankText.textContent = data.rank_text || `Current air quality is ${data.category} in ${data.city}.`;
+
+            // Mascot & Atmosphere
+            const mood = data.mascot_mood || (data.aqi > 300 ? 'severe_coughing' : (data.aqi > 200 ? 'unhealthy_mask' : (data.aqi > 100 ? 'moderate_sensitive' : 'healthy_fresh')));
+            const mascotBox = document.getElementById('mascotWrapper');
+            if (mascotBox) mascotBox.innerHTML = getMascotSvg(mood);
+            const mascotLabel = document.getElementById('mascotLabelText');
+            const heroCard = document.getElementById('heroAqiCard');
+            if (mascotLabel && heroCard) {
+                if (mood === 'severe_coughing') {
+                    mascotLabel.textContent = 'Hazardous Smog Inversion';
+                    mascotLabel.style.color = '#ff6b6b';
+                    heroCard.style.borderColor = 'rgba(255, 60, 60, 0.4)';
+                } else if (mood === 'unhealthy_mask') {
+                    mascotLabel.textContent = 'Smog Inhalation Warning';
+                    mascotLabel.style.color = '#ffa94d';
+                    heroCard.style.borderColor = 'rgba(255, 154, 0, 0.35)';
+                } else if (mood === 'moderate_sensitive') {
+                    mascotLabel.textContent = 'Sensitive Groups Alert';
+                    mascotLabel.style.color = '#ffe066';
+                    heroCard.style.borderColor = 'rgba(255, 255, 0, 0.3)';
+                } else {
+                    mascotLabel.textContent = 'Pristine Clean Air';
+                    mascotLabel.style.color = '#69db7c';
+                    heroCard.style.borderColor = 'rgba(0, 176, 80, 0.4)';
+                }
+            }
+
+            // Existing station cards
+            document.getElementById('liveStationTitle').textContent = `${data.station_name} - Live AQI`;
+            document.getElementById('liveAqiValue').textContent = data.aqi;
+            document.getElementById('livePm25Value').textContent = data.pollutants['PM2.5'].value;
+            document.getElementById('liveDominantValue').textContent = data.dominant_pollutant;
+            
+            const badge = document.getElementById('liveStatusBadge');
+            badge.textContent = data.category;
+            badge.style.backgroundColor = data.color;
+            badge.style.color = (data.category === 'Moderate' || data.category === 'Satisfactory') ? '#000' : '#fff';
+
+            document.getElementById('liveNo2').textContent = data.pollutants['NO2'].value;
+            document.getElementById('liveSo2').textContent = data.pollutants['SO2'].value;
+            document.getElementById('liveCo').textContent = data.pollutants['CO'].value;
+
+            // Cigarette Inhalation Metric (Berkeley Earth Formula: PM2.5 / 22 = 1 Cigarette/day)
+            const pm25Val = data.pollutants['PM2.5'] ? data.pollutants['PM2.5'].value : 20;
+            const cigs = data.cigarettes_equiv || (pm25Val / 22.0).toFixed(1);
+            const cigValElem = document.getElementById('liveCigarettesVal');
+            if (cigValElem) cigValElem.textContent = cigs;
+            const cigBadgeElem = document.getElementById('liveCigBadge');
+            if (cigBadgeElem) {
+                if (cigs >= 10) {
+                    cigBadgeElem.className = 'badge bg-danger';
+                    cigBadgeElem.textContent = 'Severe Toxic Load';
+                } else if (cigs >= 5) {
+                    cigBadgeElem.className = 'badge bg-warning text-dark';
+                    cigBadgeElem.textContent = 'High Exposure';
+                } else if (cigs >= 2) {
+                    cigBadgeElem.className = 'badge bg-info text-dark';
+                    cigBadgeElem.textContent = 'Moderate Exposure';
+                } else {
+                    cigBadgeElem.className = 'badge bg-success';
+                    cigBadgeElem.textContent = 'Low / Clean Air';
+                }
+            }
+
+            // Sync Simulator baseline with selected station
+            if (typeof setSimBaselineFromStation === 'function') {
+                setSimBaselineFromStation(data);
+            }
+
+            // Dynamically reload Google Maps centered directly on the station query
+            const mapContainer = document.getElementById('mapContainer');
+            if (mapContainer) {
+                const query = encodeURIComponent(`${data.station_name}, India`);
+                mapContainer.innerHTML = `<iframe id="stationMapIframe"
+                    src="https://maps.google.com/maps?q=${query}&t=&z=13&ie=UTF8&iwloc=&output=embed"
+                    width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>`;
+            }
+            const mapLabel = document.getElementById('mapStationLabel');
+            if (mapLabel) mapLabel.textContent = data.station_name;
+            const openLink = document.getElementById('openGoogleMapsLink');
+            if (openLink) openLink.href = `https://www.google.com/maps/search/?api=1&query=${data.lat},${data.lon}`;
+
+            const forecastTitle = document.getElementById('forecastStationTitle');
+            if (forecastTitle) forecastTitle.textContent = `${data.station_name} - AQI Forecast`;
+        }
+
+        // Fetch and render 5-Day Forecast with Plotly (Matching aircastaqi.netlify.app)
+        async function fetchForecast(stationId = null) {
+            try {
+                const target = stationId || currentStation;
+                const res = await fetch(`/api/forecast?station=${target}`);
+                const json = await res.json();
+                if (json.success) {
+                    renderForecastPlotly(json.data.forecast_days.slice(0, 5));
+                }
+            } catch (e) {
+                console.error("Error fetching forecast:", e);
+            }
+        }
+
+        function renderForecastPlotly(days) {
+            const dates = days.map(d => `${d.day_name.slice(0,3)} (${d.date.slice(5)})`);
+            const aqiValues = days.map(d => d.aqi);
+            const colors = aqiValues.map(v => getCpcbColor(v));
+            const texts = days.map(d => `${d.aqi}<br>${d.category}`);
+
+            const trace = {
+                x: dates,
+                y: aqiValues,
+                type: 'bar',
+                text: texts,
+                textposition: 'auto',
+                textfont: { color: 'white', size: 14, family: 'Poppins, sans-serif' },
+                marker: {
+                    color: colors,
+                    opacity: 0.9,
+                    line: { color: 'rgba(255,255,255,0.2)', width: 1 }
+                }
             };
 
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                margin: { l: 40, r: 20, t: 20, b: 50 },
+                font: { color: '#ffffff', family: 'Open Sans, sans-serif' },
+                xaxis: {
+                    color: '#ffffff',
+                    showgrid: false,
+                    tickfont: { size: 12 }
+                },
+                yaxis: {
+                    title: 'AQI',
+                    color: '#ffffff',
+                    showgrid: true,
+                    gridcolor: 'rgba(255,255,255,0.1)'
+                }
+            };
+
+            Plotly.newPlot('forecast_bar_chart', [trace], layout, { responsive: true, displayModeBar: false });
+        }
+
+        // Pre-fill form from active station
+        document.getElementById('syncTelemetryBtn').addEventListener('click', () => {
+            if (!currentStationData) return;
+            const p = currentStationData.pollutants;
+            document.getElementById('calc_pm25').value = p['PM2.5'].value;
+            document.getElementById('calc_no').value = p['NO'].value;
+            document.getElementById('calc_no2').value = p['NO2'].value;
+            document.getElementById('calc_nox').value = p['NOx'].value;
+            document.getElementById('calc_so2').value = p['SO2'].value;
+            document.getElementById('calc_co').value = p['CO'].value;
+        });
+
+        // Handle AQI Calculator Form Submission (Demonstrating Flowchart 2 Pipeline in Action)
+        document.getElementById('calculatorForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Inferring AQI...`;
+
+            const selectedModel = document.querySelector('input[name="calc_model"]:checked').value;
+            const pm25 = parseFloat(document.getElementById('calc_pm25').value);
+            const no = parseFloat(document.getElementById('calc_no').value);
+            const no2 = parseFloat(document.getElementById('calc_no2').value);
+            const nox = parseFloat(document.getElementById('calc_nox').value);
+            const so2 = parseFloat(document.getElementById('calc_so2').value);
+            const co = parseFloat(document.getElementById('calc_co').value);
+
+            const payload = {
+                "PM2.5": pm25, "NO": no, "NO2": no2, "NOx": nox, "SO2": so2, "CO": co,
+                "model_type": selectedModel
+            };
+
+            const t0 = performance.now();
             try {
                 const res = await fetch('/api/predict', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
+                const t1 = performance.now();
+                const latencyMs = Math.max(1, Math.round(t1 - t0));
+
                 const json = await res.json();
                 if (json.success) {
                     const r = json.result;
-                    document.getElementById('outputPredictedAqi').textContent = r.predicted_aqi;
-                    document.getElementById('outputPredictedAqi').style.color = r.color;
-                    
-                    const catPill = document.getElementById('outputCategoryPill');
-                    catPill.textContent = r.category;
-                    catPill.style.color = r.color;
-                    catPill.style.borderColor = r.color;
+                    const badge = document.getElementById('predicted_badge');
+                    const valSpan = document.getElementById('predicted_aqi_val');
+                    const scaleSpan = document.getElementById('predicted_scale_val');
 
-                    document.getElementById('outputCpcbAqi').textContent = r.cpcb_comparison.cpcb_aqi;
-                    document.getElementById('outputDominantPollutantPill').textContent = `Dominant: ${r.cpcb_comparison.dominant_pollutant}`;
+                    badge.style.display = 'inline-flex';
+                    valSpan.textContent = r.predicted_aqi;
+                    valSpan.style.color = r.color;
+                    scaleSpan.textContent = `( ${r.category} )`;
+                    scaleSpan.style.color = r.color;
 
-                    const sub = r.cpcb_comparison.sub_indices;
-                    document.getElementById('sub_pm25').textContent = sub['PM2.5'] || '0.0';
-                    document.getElementById('sub_no2').textContent = sub['NO2'] || '0.0';
-                    document.getElementById('sub_so2').textContent = sub['SO2'] || '0.0';
-                    document.getElementById('sub_co').textContent = sub['CO'] || '0.0';
-
-                    document.getElementById('outputModelBadge').textContent = r.model_used;
+                    // Architecture Pipeline Inference Telemetry Card
+                    const card = document.getElementById('calculatorInferenceCard');
+                    if (card) {
+                        card.style.display = 'block';
+                        document.getElementById('calcLatencyBadge').textContent = `Latency: ${latencyMs}ms`;
+                        document.getElementById('calcModelUsed').textContent = r.model_used;
+                        const pmSub = (r.cpcb_comparison && r.cpcb_comparison.sub_indices && r.cpcb_comparison.sub_indices['PM2.5']) 
+                            ? r.cpcb_comparison.sub_indices['PM2.5'] 
+                            : r.predicted_aqi;
+                        const dominantPol = (r.cpcb_comparison && r.cpcb_comparison.dominant_pollutant) 
+                            ? r.cpcb_comparison.dominant_pollutant 
+                            : 'PM2.5';
+                        document.getElementById('calcPmSub').textContent = `${pmSub} pts`;
+                        document.getElementById('calcDominant').textContent = dominantPol;
+                        
+                        const now = new Date();
+                        document.getElementById('calcFeatureVector').textContent = 
+                            `Feature Vector: [PM2.5: ${pm25}, NO: ${no}, NO2: ${no2}, NOx: ${nox}, SO2: ${so2}, CO: ${co}, Day: ${now.getDate()}, Month: ${now.getMonth()+1}, Week: 46, Hour: ${now.getHours()}]`;
+                    }
                 }
             } catch (err) {
                 console.error("Prediction failed:", err);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="zap" class="w-4 h-4"></i><span>Run AQI Inference</span>`;
-                lucide.createIcons();
+                btn.innerHTML = `<i class="fas fa-check me-2"></i> Submit`;
             }
         });
 
-        // Load 7-Day Forecast & Plotly Chart
-        async function loadForecast() {
-            try {
-                const [forecastRes, historyRes] = await Promise.all([
-                    fetch('/api/forecast').then(r => r.json()),
-                    fetch('/api/history?days=30').then(r => r.json())
-                ]);
+        // Trigger AirCast Architecture Retraining Pipeline (Flowchart 1)
+        const triggerPipelineBtn = document.getElementById('triggerPipelineBtn');
+        if (triggerPipelineBtn) {
+            triggerPipelineBtn.addEventListener('click', async () => {
+                triggerPipelineBtn.disabled = true;
+                triggerPipelineBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Running Architecture Pipeline...`;
+                
+                const consoleBox = document.getElementById('pipelineConsole');
+                const badge = document.getElementById('pipelineStatusBadge');
+                const infoText = document.getElementById('pipelineInfoText');
 
-                if (forecastRes.success) {
-                    renderForecastCards(forecastRes.data.forecast_days);
+                badge.className = 'badge bg-warning text-dark';
+                badge.textContent = 'Retraining In Progress...';
+
+                consoleBox.innerHTML += `<div class="text-info">[${new Date().toLocaleTimeString()}] Pipeline execution initiated manually by user.</div>`;
+                consoleBox.scrollTop = consoleBox.scrollHeight;
+
+                try {
+                    const res = await fetch('/api/pipeline/run', { method: 'POST' });
+                    const json = await res.json();
+                    if (json.success && json.result.logs) {
+                        consoleBox.innerHTML = '';
+                        json.result.logs.forEach(l => {
+                            let colClass = l.status === 'SUCCESS' ? 'text-success' : (l.status === 'WARNING' ? 'text-warning' : 'text-secondary');
+                            consoleBox.innerHTML += `<div class="${colClass}">[${l.timestamp}] [${l.step}] ${l.message}</div>`;
+                        });
+                        consoleBox.scrollTop = consoleBox.scrollHeight;
+
+                        badge.className = 'badge bg-success';
+                        badge.textContent = 'Retrained & Deployed';
+                        infoText.innerHTML = `Model: <b>SARIMAX(1,0,1)(1,0,1,7)</b> | Last MAPE: <b class="text-success">${json.result.mape}%</b> (Gate &le; 30% Passed)`;
+
+                        // Refresh forecast chart with updated model outputs
+                        fetchForecast(currentStation);
+                    }
+                } catch (err) {
+                    consoleBox.innerHTML += `<div class="text-danger">[Error] Pipeline run failed: ${err.message}</div>`;
+                } finally {
+                    triggerPipelineBtn.disabled = false;
+                    triggerPipelineBtn.innerHTML = `<i class="fa-solid fa-play me-1"></i> Trigger Pipeline Retraining Now`;
                 }
-                if (forecastRes.success && historyRes.success) {
-                    renderForecastChart(historyRes.data.series, forecastRes.data.forecast_days);
-                }
-            } catch (err) {
-                console.error("Forecast load error:", err);
-            }
+            });
         }
 
-        function renderForecastCards(days) {
-            const container = document.getElementById('forecastCardsContainer');
-            container.innerHTML = days.map(d => `
-                <div class="glass-card rounded-2xl p-3.5 flex flex-col justify-between border border-gray-800 hover:border-gray-600 transition-all text-center">
-                    <div>
-                        <span class="text-[11px] font-bold text-gray-400 block">${d.day_name.slice(0, 3)}</span>
-                        <span class="text-[10px] text-gray-500">${d.date.slice(5)}</span>
-                    </div>
-                    <div class="my-2.5">
-                        <span class="text-2xl font-extrabold text-white">${d.aqi}</span>
-                        <span class="block text-[10px] font-bold" style="color: ${d.color};">${d.category}</span>
-                    </div>
-                    <span class="text-[9px] text-gray-400 bg-gray-900 px-2 py-0.5 rounded-full border border-gray-800">
-                        ${d.lower_bound} - ${d.upper_bound}
-                    </span>
-                </div>
-            `).join('');
+        // -------------------------------------------------------------
+        // Policy "What-If" Counterfactual Simulator Logic
+        // -------------------------------------------------------------
+        let simBaseline = {
+            "PM2.5": 247, "NO": 28, "NO2": 36, "NOx": 58, "SO2": 16, "CO": 2.1
+        };
+
+        function setSimBaselineFromStation(data) {
+            if (!data || !data.pollutants) return;
+            simBaseline = {
+                "PM2.5": data.pollutants['PM2.5'] ? data.pollutants['PM2.5'].value : 120,
+                "NO": data.pollutants['NO'] ? data.pollutants['NO'].value : 28,
+                "NO2": data.pollutants['NO2'] ? data.pollutants['NO2'].value : 36,
+                "NOx": data.pollutants['NOx'] ? data.pollutants['NOx'].value : 58,
+                "SO2": data.pollutants['SO2'] ? data.pollutants['SO2'].value : 16,
+                "CO": data.pollutants['CO'] ? data.pollutants['CO'].value : 2.1
+            };
+            triggerSimulation();
         }
 
-        function renderForecastChart(historical, forecast) {
-            const hDates = historical.map(item => item.date);
-            const hValues = historical.map(item => item.aqi);
-            const hRolling = historical.map(item => item.rolling_7d);
+        let simDebounceTimer = null;
+        async function triggerSimulation() {
+            const trafficEl = document.getElementById('sim_traffic');
+            const dustEl = document.getElementById('sim_dust');
+            const indEl = document.getElementById('sim_industry');
+            if (!trafficEl || !dustEl || !indEl) return;
 
-            const fDates = forecast.map(item => item.date);
-            const fValues = forecast.map(item => item.aqi);
-            const fLower = forecast.map(item => item.lower_bound);
-            const fUpper = forecast.map(item => item.upper_bound);
+            const trafficPct = parseFloat(trafficEl.value) || 0;
+            const dustPct = parseFloat(dustEl.value) || 0;
+            const indPct = parseFloat(indEl.value) || 0;
 
-            // Connect last historical point to first forecast
-            const bridgeDate = hDates[hDates.length - 1];
-            const bridgeValue = hValues[hValues.length - 1];
+            document.getElementById('val_traffic').textContent = `${trafficPct}%`;
+            document.getElementById('val_dust').textContent = `${dustPct}%`;
+            document.getElementById('val_industry').textContent = `${indPct}%`;
 
-            const traceHistorical = {
-                x: hDates,
-                y: hValues,
-                mode: 'lines',
-                name: 'Observed Daily AQI',
-                line: { color: '#3b82f6', width: 2 }
-            };
-
-            const traceRolling = {
-                x: hDates,
-                y: hRolling,
-                mode: 'lines',
-                name: '7-Day Rolling Mean',
-                line: { color: '#8b5cf6', width: 1.5, dash: 'dot' }
-            };
-
-            const traceForecast = {
-                x: [bridgeDate, ...fDates],
-                y: [bridgeValue, ...fValues],
-                mode: 'lines+markers',
-                name: 'SARIMAX Forecast',
-                line: { color: '#10b981', width: 2.5 }
-            };
-
-            const traceUpper = {
-                x: [bridgeDate, ...fDates],
-                y: [bridgeValue, ...fUpper],
-                mode: 'lines',
-                name: '95% Upper CI',
-                line: { color: 'transparent' },
-                showlegend: false
-            };
-
-            const traceLower = {
-                x: [bridgeDate, ...fDates],
-                y: [bridgeValue, ...fLower],
-                fill: 'tonexty',
-                fillcolor: 'rgba(16, 185, 129, 0.15)',
-                mode: 'lines',
-                name: '95% Prediction Interval',
-                line: { color: 'transparent' }
-            };
-
-            const layout = {
-                paper_bgcolor: 'transparent',
-                plot_bgcolor: 'transparent',
-                margin: { l: 40, r: 20, t: 10, b: 35 },
-                font: { color: '#9ca3af', family: 'Plus Jakarta Sans, sans-serif' },
-                xaxis: { gridcolor: '#1f2937', zeroline: false },
-                yaxis: { title: 'AQI Value', gridcolor: '#1f2937', zeroline: false },
-                legend: { orientation: 'h', x: 0, y: 1.15 },
-                hovermode: 'x unified'
-            };
-
-            Plotly.newPlot('forecastPlotlyChart', [traceHistorical, traceRolling, traceUpper, traceLower, traceForecast], layout, { responsive: true, displayModeBar: false });
-        }
-
-        // Feature Importance Chart
-        async function loadBenchmarksAndFeatures() {
-            try {
-                const res = await fetch('/api/metrics');
-                const json = await res.json();
-                if (json.success) {
-                    const feats = json.feature_importances;
-                    const names = Object.keys(feats).reverse();
-                    const vals = Object.values(feats).reverse();
-
-                    const trace = {
-                        x: vals,
-                        y: names,
-                        type: 'bar',
-                        orientation: 'h',
-                        marker: {
-                            color: vals.map(v => v > 20 ? '#3b82f6' : '#8b5cf6'),
-                            opacity: 0.85
-                        }
-                    };
-
-                    const layout = {
-                        paper_bgcolor: 'transparent',
-                        plot_bgcolor: 'transparent',
-                        margin: { l: 65, r: 20, t: 10, b: 30 },
-                        font: { color: '#9ca3af', family: 'Plus Jakarta Sans, sans-serif', size: 11 },
-                        xaxis: { title: 'Relative Importance (%)', gridcolor: '#1f2937' },
-                        yaxis: { gridcolor: '#1f2937' }
-                    };
-
-                    Plotly.newPlot('featureImportanceChart', [trace], layout, { responsive: true, displayModeBar: false });
-                }
-            } catch (err) {
-                console.error("Benchmarks error:", err);
-            }
-        }
-
-        // What-If Scenario Simulator Sliders
-        const slTraffic = document.getElementById('sliderTraffic');
-        const slDust = document.getElementById('sliderDust');
-        const slInd = document.getElementById('sliderIndustry');
-
-        slTraffic.addEventListener('input', () => document.getElementById('sliderTrafficVal').textContent = slTraffic.value + '%');
-        slDust.addEventListener('input', () => document.getElementById('sliderDustVal').textContent = slDust.value + '%');
-        slInd.addEventListener('input', () => document.getElementById('sliderIndustryVal').textContent = slInd.value + '%');
-
-        document.getElementById('runSimulationBtn').addEventListener('click', async () => {
-            if (!liveData) return;
-            const p = liveData.pollutants;
             const payload = {
-                "PM2.5": p['PM2.5'].value,
-                "NO": p['NO'].value,
-                "NO2": p['NO2'].value,
-                "NOx": p['NOx'].value,
-                "SO2": p['SO2'].value,
-                "CO": p['CO'].value,
-                "traffic_reduction_pct": parseFloat(slTraffic.value),
-                "dust_control_pct": parseFloat(slDust.value),
-                "industrial_curb_pct": parseFloat(slInd.value)
+                ...simBaseline,
+                "traffic_reduction_pct": trafficPct,
+                "dust_control_pct": dustPct,
+                "industrial_curb_pct": indPct
             };
 
             try {
@@ -1009,36 +1611,370 @@
                     body: JSON.stringify(payload)
                 });
                 const json = await res.json();
-                if (json.success) {
+                if (json.success && json.simulation) {
                     const sim = json.simulation;
-                    document.getElementById('simBaselineAqi').textContent = sim.baseline_aqi;
-                    document.getElementById('simBaselineCat').textContent = sim.baseline_category;
-                    document.getElementById('simResultAqi').textContent = sim.simulated_aqi;
-                    document.getElementById('simResultCat').textContent = sim.simulated_category;
-                    document.getElementById('simImprovementText').textContent = `Expected ${sim.pct_improvement}% AQI Improvement`;
+                    // Update baseline cards
+                    const baseAqiEl = document.getElementById('sim_base_aqi');
+                    if (baseAqiEl) {
+                        baseAqiEl.textContent = sim.baseline_aqi;
+                        baseAqiEl.style.color = sim.baseline_color || '#ff0000';
+                    }
+                    const bBadge = document.getElementById('sim_base_badge');
+                    if (bBadge) {
+                        bBadge.textContent = sim.baseline_category;
+                        bBadge.style.backgroundColor = sim.baseline_color || '#ff0000';
+                    }
+                    // Defensive fallback calculations for cigarettes
+                    const bCigsVal = (sim.baseline_cigarettes !== undefined && sim.baseline_cigarettes !== null) 
+                        ? sim.baseline_cigarettes 
+                        : ((simBaseline['PM2.5'] || 120) / 22.0).toFixed(1);
+                    const pCigsVal = (sim.simulated_cigarettes !== undefined && sim.simulated_cigarettes !== null) 
+                        ? sim.simulated_cigarettes 
+                        : (((sim.simulated_concentrations && sim.simulated_concentrations['PM2.5']) || 60) / 22.0).toFixed(1);
+                    const cigsAvoidedVal = (sim.cigarettes_avoided !== undefined && sim.cigarettes_avoided !== null) 
+                        ? sim.cigarettes_avoided 
+                        : Math.max(0, (parseFloat(bCigsVal) - parseFloat(pCigsVal))).toFixed(1);
+
+                    const bCigs = document.getElementById('sim_base_cigs');
+                    if (bCigs) bCigs.textContent = bCigsVal;
+
+                    // Update simulated cards
+                    const projAqiEl = document.getElementById('sim_projected_aqi');
+                    if (projAqiEl) {
+                        projAqiEl.textContent = sim.simulated_aqi;
+                        projAqiEl.style.color = sim.simulated_color || '#00b050';
+                    }
+                    const pBadge = document.getElementById('sim_projected_badge');
+                    if (pBadge) {
+                        pBadge.textContent = sim.simulated_category;
+                        pBadge.style.backgroundColor = sim.simulated_color || '#00b050';
+                    }
+                    const pCigs = document.getElementById('sim_projected_cigs');
+                    if (pCigs) pCigs.textContent = pCigsVal;
+
+                    // Update delta badge
+                    const dBadge = document.getElementById('sim_delta_badge');
+                    if (dBadge) {
+                        if (sim.pct_improvement > 0) {
+                            dBadge.className = 'badge bg-success small mt-1';
+                            dBadge.textContent = `-${sim.pct_improvement}% (-${Math.abs(sim.aqi_change)} pts)`;
+                        } else {
+                            dBadge.className = 'badge bg-secondary small mt-1';
+                            dBadge.textContent = `0% change`;
+                        }
+                    }
+
+                    // Update Cigarettes Avoided Badge
+                    const cAvoidedBadge = document.getElementById('cigs_avoided_badge');
+                    if (cAvoidedBadge) cAvoidedBadge.textContent = `${cigsAvoidedVal} Cigs/Day Avoided`;
+
+                    // Update Health Story
+                    const storyElem = document.getElementById('sim_health_story');
+                    if (storyElem) {
+                        if (sim.pct_improvement > 0) {
+                            storyElem.innerHTML = `Counterfactual projection drops ambient particulate load by <b>${sim.pct_improvement}%</b>, successfully removing the equivalent of <b class="text-success">${cigsAvoidedVal} toxic cigarettes/day</b> from every citizen's involuntary breathing burden.`;
+                        } else {
+                            storyElem.textContent = 'Adjust policy levers on the left to simulate reductions in toxic particulate matter and public respiratory exposure.';
+                        }
+                    }
+
+                    // Update concentration strip
+                    const conc = sim.simulated_concentrations;
+                    if (conc) {
+                        document.getElementById('sim_conc_pm25').textContent = conc['PM2.5'];
+                        document.getElementById('sim_conc_no2').textContent = conc['NO2'];
+                        document.getElementById('sim_conc_so2').textContent = conc['SO2'];
+                        document.getElementById('sim_conc_co').textContent = conc['CO'];
+                    }
                 }
             } catch (err) {
                 console.error("Simulation error:", err);
             }
+        }
+
+        function onSliderInput() {
+            clearTimeout(simDebounceTimer);
+            simDebounceTimer = setTimeout(triggerSimulation, 80);
+        }
+
+        ['sim_traffic', 'sim_dust', 'sim_industry'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', onSliderInput);
         });
 
-        // Station switcher change event
-        document.getElementById('stationSelect').addEventListener('change', (e) => {
+        // Sync with active station button
+        const syncSimBtn = document.getElementById('syncSimStationBtn');
+        if (syncSimBtn) {
+            syncSimBtn.addEventListener('click', () => {
+                if (currentStationData) {
+                    setSimBaselineFromStation(currentStationData);
+                }
+            });
+        }
+
+        // Policy Presets
+        document.getElementById('presetOddEven')?.addEventListener('click', () => {
+            document.getElementById('sim_traffic').value = 30;
+            document.getElementById('sim_dust').value = 10;
+            document.getElementById('sim_industry').value = 0;
+            triggerSimulation();
+        });
+        document.getElementById('presetGrap4')?.addEventListener('click', () => {
+            document.getElementById('sim_traffic').value = 50;
+            document.getElementById('sim_dust').value = 70;
+            document.getElementById('sim_industry').value = 30;
+            triggerSimulation();
+        });
+        document.getElementById('presetGreen')?.addEventListener('click', () => {
+            document.getElementById('sim_traffic').value = 60;
+            document.getElementById('sim_dust').value = 80;
+            document.getElementById('sim_industry').value = 50;
+            triggerSimulation();
+        });
+        document.getElementById('presetReset')?.addEventListener('click', () => {
+            document.getElementById('sim_traffic').value = 0;
+            document.getElementById('sim_dust').value = 0;
+            document.getElementById('sim_industry').value = 0;
+            triggerSimulation();
+        });
+
+        // -------------------------------------------------------------
+        // National Leaderboard, City Showdown & Leaflet Heatmap
+        // -------------------------------------------------------------
+        let allStationsData = [];
+        let leafletMapInstance = null;
+        let mapCircleMarkers = {};
+
+        async function initNationalLeaderboardAndMap(isAutoSync = false) {
+            try {
+                const res = await fetch('/api/leaderboard');
+                const json = await res.json();
+                if (json.success && json.data) {
+                    allStationsData = json.data.all_stations || [];
+                    renderLeaderboard(json.data.top_cleanest || [], json.data.top_polluted || []);
+                    if (!isAutoSync) {
+                        initCityShowdown(allStationsData);
+                        initLeafletAqiMap(allStationsData);
+                    }
+                    updateDropdownWithLiveAqi(allStationsData);
+                }
+            } catch (err) {
+                console.error("Leaderboard init error:", err);
+            }
+        }
+
+        function updateDropdownWithLiveAqi(stations) {
+            const dropdown = document.getElementById('stationDropdown');
+            if (!dropdown) return;
+            stations.forEach(st => {
+                const opt = dropdown.querySelector(`option[value="${st.station_id}"]`);
+                if (opt) {
+                    opt.textContent = `${st.station_name} (${st.aqi})`;
+                }
+            });
+        }
+
+        function renderLeaderboard(cleanestList, pollutedList) {
+            const cleanContainer = document.getElementById('cleanestLeaderboardList');
+            const polContainer = document.getElementById('pollutedLeaderboardList');
+            if (!cleanContainer || !polContainer) return;
+
+            cleanContainer.innerHTML = cleanestList.map((st, idx) => `
+                <div class="leaderboard-row p-3 rounded-3 bg-dark border border-secondary d-flex justify-content-between align-items-center"
+                     style="cursor: pointer; transition: all 0.2s;"
+                     onclick="selectStationFromMap('${st.station_id}')">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-success rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.85rem;">#${idx+1}</span>
+                        <div>
+                            <div class="fw-bold text-light">${st.station_name}</div>
+                            <div class="small text-secondary"><i class="fa-solid fa-cloud-sun me-1"></i> ${st.weather_condition || 'Clean Air'} • ${st.temp || '22'}°C</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fs-4 fw-bold" style="color: ${st.color};">${st.aqi}</div>
+                        <span class="badge" style="background-color: ${st.color}; font-size: 0.72rem;">${st.category}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            polContainer.innerHTML = pollutedList.map((st, idx) => `
+                <div class="leaderboard-row p-3 rounded-3 bg-dark border border-secondary d-flex justify-content-between align-items-center"
+                     style="cursor: pointer; transition: all 0.2s;"
+                     onclick="selectStationFromMap('${st.station_id}')">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-danger rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.85rem;">#${idx+1}</span>
+                        <div>
+                            <div class="fw-bold text-light">${st.station_name}</div>
+                            <div class="small text-secondary"><i class="fa-solid fa-smog me-1"></i> 🚬 ${st.cigarettes_equiv || '10+'} cigs/day • ${st.temp || '24'}°C</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fs-4 fw-bold" style="color: ${st.color};">${st.aqi}</div>
+                        <span class="badge" style="background-color: ${st.color}; font-size: 0.72rem;">${st.category}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function initCityShowdown(allStations) {
+            const selA = document.getElementById('compareStationA');
+            const selB = document.getElementById('compareStationB');
+            if (!selA || !selB || allStations.length < 2) return;
+
+            selA.innerHTML = allStations.map(s => `<option value="${s.station_id}" ${s.station_id === 'delhi_anand_vihar' ? 'selected' : ''}>${s.station_name} (AQI: ${s.aqi})</option>`).join('');
+            selB.innerHTML = allStations.map(s => `<option value="${s.station_id}" ${s.station_id === 'aizawl' ? 'selected' : ''}>${s.station_name} (AQI: ${s.aqi})</option>`).join('');
+
+            const updateVerdict = () => {
+                const idA = selA.value;
+                const idB = selB.value;
+                const stA = allStations.find(s => s.station_id === idA) || allStations[0];
+                const stB = allStations.find(s => s.station_id === idB) || allStations[1];
+                const vCard = document.getElementById('compareVerdictCard');
+                if (!vCard) return;
+
+                const delta = Math.abs(stA.aqi - stB.aqi);
+                const cleaner = stA.aqi <= stB.aqi ? stA : stB;
+                const dirtier = stA.aqi > stB.aqi ? stA : stB;
+                const timesDiff = (dirtier.aqi / Math.max(1, cleaner.aqi)).toFixed(1);
+                const cigDiff = Math.abs((stA.cigarettes_equiv || 0) - (stB.cigarettes_equiv || 0)).toFixed(1);
+
+                vCard.innerHTML = `
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-5 text-center p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid ${stA.color};">
+                            <div class="fw-bold text-light">${stA.station_name}</div>
+                            <div class="display-6 fw-bold my-1" style="color: ${stA.color};">${stA.aqi}</div>
+                            <span class="badge" style="background: ${stA.color};">${stA.category}</span>
+                            <div class="small text-secondary mt-2">🚬 <b>${stA.cigarettes_equiv || 'N/A'}</b> cigs/day eqv.</div>
+                        </div>
+                        <div class="col-md-2 text-center">
+                            <div class="fs-1 fw-bold text-warning">${delta}</div>
+                            <div class="small text-secondary text-uppercase fw-bold" style="font-size: 0.72rem;">AQI Points Delta</div>
+                        </div>
+                        <div class="col-md-5 text-center p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid ${stB.color};">
+                            <div class="fw-bold text-light">${stB.station_name}</div>
+                            <div class="display-6 fw-bold my-1" style="color: ${stB.color};">${stB.aqi}</div>
+                            <span class="badge" style="background: ${stB.color};">${stB.category}</span>
+                            <div class="small text-secondary mt-2">🚬 <b>${stB.cigarettes_equiv || 'N/A'}</b> cigs/day eqv.</div>
+                        </div>
+                        <div class="col-12 mt-3 pt-3 border-top border-secondary">
+                            <div class="p-3 rounded-3 bg-dark text-light small d-flex align-items-center gap-3">
+                                <i class="fa-solid fa-lightbulb text-warning fs-4"></i>
+                                <div>
+                                    <b>Analytical Showdown Verdict:</b> Air in <b>${dirtier.station_name}</b> is <span class="text-danger fw-bold">${timesDiff}x more toxic</span> than <b>${cleaner.station_name}</b>. Breathing ambient air in ${dirtier.station_name} exposes citizens to <b class="text-danger">+${cigDiff} additional cigarettes</b> of passive particulate toxicity per day.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            selA.addEventListener('change', updateVerdict);
+            selB.addEventListener('change', updateVerdict);
+            updateVerdict();
+        }
+
+        function initLeafletAqiMap(allStations) {
+            const mapEl = document.getElementById('leafletAqiMap');
+            if (!mapEl || typeof L === 'undefined') return;
+
+            if (leafletMapInstance) {
+                leafletMapInstance.remove();
+                leafletMapInstance = null;
+            }
+
+            // Center of India
+            leafletMapInstance = L.map('leafletAqiMap', {
+                center: [23.5, 80.0],
+                zoom: 5,
+                minZoom: 4,
+                maxZoom: 12,
+                scrollWheelZoom: false
+            });
+
+            // Dark Gray Base Canvas & Crisp Reference Overlay (100% Free, NO API Key Required)
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '&copy; Esri &mdash; CPCB Ambient Telemetry',
+                maxZoom: 16
+            }).addTo(leafletMapInstance);
+
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '',
+                maxZoom: 16
+            }).addTo(leafletMapInstance);
+
+            mapCircleMarkers = {};
+
+            allStations.forEach(st => {
+                if (!st.lat || !st.lon) return;
+
+                const circle = L.circleMarker([st.lat, st.lon], {
+                    radius: st.aqi > 300 ? 14 : (st.aqi > 100 ? 11 : 9),
+                    fillColor: st.color,
+                    color: '#ffffff',
+                    weight: 1.5,
+                    opacity: 0.9,
+                    fillOpacity: 0.85
+                }).addTo(leafletMapInstance);
+
+                const popupContent = `
+                    <div style="font-family: 'Poppins', sans-serif; color: #111; min-width: 180px;">
+                        <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 2px;">${st.station_name}</div>
+                        <div style="font-size: 0.78rem; color: #666; margin-bottom: 8px;">${st.city || ''}</div>
+                        <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px;">
+                            <span style="font-size: 1.5rem; font-weight: 800; color: ${st.color};">${st.aqi}</span>
+                            <span style="background: ${st.color}; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 600;">${st.category}</span>
+                        </div>
+                        <div style="font-size: 0.78rem; color: #444; margin-bottom: 8px;">
+                            <div>🚬 <b>${st.cigarettes_equiv || 'N/A'}</b> cigs/day eqv.</div>
+                            <div>🌡️ <b>${st.temp || '24'}°C</b> (${st.weather_condition || 'Normal'})</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-dark w-100 py-1 text-white" style="font-size: 0.75rem; border-radius: 6px; cursor: pointer;"
+                            onclick="selectStationFromMap('${st.station_id}')">
+                            Focus Station Dashboard &uarr;
+                        </button>
+                    </div>
+                `;
+
+                circle.bindPopup(popupContent);
+                mapCircleMarkers[st.station_id] = circle;
+            });
+        }
+
+        function selectStationFromMap(stationId) {
+            const dropdown = document.getElementById('stationDropdown');
+            if (dropdown) {
+                dropdown.value = stationId;
+            }
+            currentStation = stationId;
+            fetchStationData(stationId);
+            fetchForecast(stationId);
+
+            // Smooth scroll up to Live AQI card
+            const heroCard = document.getElementById('heroAqiCard') || document.getElementById('home');
+            if (heroCard) {
+                heroCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        // Dropdown station change: updates both telemetry cards, map, and 5-day forecast
+        document.getElementById('stationDropdown').addEventListener('change', (e) => {
             currentStation = e.target.value;
-            loadStationTelemetry(currentStation);
+            fetchStationData(currentStation);
+            fetchForecast(currentStation);
         });
 
-        document.getElementById('refreshLiveBtn').addEventListener('click', () => {
-            loadStationTelemetry(currentStation);
-        });
-
-        // Initial App Bootstrap
+        // Bootstrap on load
         window.addEventListener('DOMContentLoaded', () => {
-            loadStationTelemetry(currentStation);
-            loadForecast();
-            loadBenchmarksAndFeatures();
+            fetchStationData(currentStation);
+            fetchForecast(currentStation);
+            initNationalLeaderboardAndMap();
+
+            // Real-time telemetry auto-sync loop (every 20 seconds)
+            setInterval(() => {
+                fetchStationData(currentStation);
+                initNationalLeaderboardAndMap(true);
+            }, 20000);
         });
     </script>
 </body>
 </html>
-

@@ -7,8 +7,20 @@ from flask import Blueprint, request, jsonify
 from app.services.aqi_engine import aqi_engine
 from app.services.forecast_service import forecast_service
 from app.services.realtime_service import realtime_service
+from app.services.pipeline_runner import pipeline_runner
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
+
+@api_bp.route("/pipeline/status", methods=["GET"])
+def pipeline_status():
+    """Returns status and logs of the running AirCast architecture pipeline."""
+    return jsonify({"success": True, "data": pipeline_runner.get_pipeline_status()}), 200
+
+@api_bp.route("/pipeline/run", methods=["POST"])
+def pipeline_run():
+    """Manually triggers execution of the AirCast retraining & forecast pipeline."""
+    res = pipeline_runner.run_pipeline(force_retrain=True)
+    return jsonify({"success": True, "result": res}), 200
 
 @api_bp.route("/health", methods=["GET"])
 def health():
@@ -24,6 +36,12 @@ def health():
             "hist_gradient_boost": aqi_engine.gbr_model is not None
         }
     }), 200
+
+@api_bp.route("/leaderboard", methods=["GET"])
+def get_leaderboard():
+    """Returns top 5 cleanest vs top 5 most polluted stations across India."""
+    board = realtime_service.get_national_leaderboard(aqi_engine.compute_cpcb_overall)
+    return jsonify({"success": True, "data": board}), 200
 
 @api_bp.route("/stations", methods=["GET"])
 def list_stations():
@@ -73,7 +91,8 @@ def predict():
 @api_bp.route("/forecast", methods=["GET"])
 def get_forecast():
     """Returns 7-day SARIMAX AQI forecast with 95% confidence intervals."""
-    data = forecast_service.get_7day_forecast()
+    station = request.args.get("station")
+    data = forecast_service.get_7day_forecast(station_id=station)
     return jsonify({"success": True, "data": data}), 200
 
 @api_bp.route("/history", methods=["GET"])

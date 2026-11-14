@@ -316,11 +316,21 @@ class AQIEngine:
         aqi_delta = sim_pred["predicted_aqi"] - baseline_pred["predicted_aqi"]
         pct_improvement = round(abs(aqi_delta) / max(baseline_pred["predicted_aqi"], 1) * 100, 1)
         
+        # Cigarette Equivalence (Berkeley Earth Formula: PM2.5 / 22 = 1 Cigarette/day)
+        b_cigs = round(b_pm25 / 22.0, 1)
+        sim_cigs = round(sim_pm25 / 22.0, 1)
+        cigs_avoided = max(0.0, round(b_cigs - sim_cigs, 1))
+        
         return {
             "baseline_aqi": baseline_pred["predicted_aqi"],
             "baseline_category": baseline_pred["category"],
+            "baseline_color": baseline_pred["color"],
+            "baseline_cigarettes": b_cigs,
             "simulated_aqi": sim_pred["predicted_aqi"],
             "simulated_category": sim_pred["category"],
+            "simulated_color": sim_pred["color"],
+            "simulated_cigarettes": sim_cigs,
+            "cigarettes_avoided": cigs_avoided,
             "aqi_change": aqi_delta,
             "pct_improvement": pct_improvement,
             "interventions": {
