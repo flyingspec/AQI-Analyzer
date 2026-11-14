@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: aircast-aqi
+    env: python
+    region: singapore      # closest free region to India
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 2 --threads 2 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: FLASK_ENV
+        value: production

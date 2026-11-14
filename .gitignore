@@ -11,3 +11,7 @@ build/
 .DS_Store
 Thumbs.db
 
+# Large ML model artifacts — use Git LFS or regenerate via train_models.py
+# models/*.joblib  ← kept in repo so Render can deploy without retraining
+# If you want to exclude them in future: uncomment the line above
+
