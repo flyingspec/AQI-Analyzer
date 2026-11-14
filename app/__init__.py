@@ -25,9 +25,9 @@ def create_app():
     def index():
         return render_template("index.html")
 
-    @app.route("/interview-guide")
-    def interview_guide():
-        return render_template("interview_guide.html")
+    @app.route("/favicon.ico")
+    def favicon():
+        return ("", 204)
 
     return app
 

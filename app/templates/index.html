@@ -95,14 +95,10 @@
             </nav>
 
             <div class="flex items-center space-x-3">
-                <div class="flex items-center space-x-2 text-xs bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full text-emerald-400">
+                <div id="telemetrySourcePill" class="flex items-center space-x-2 text-xs bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full text-emerald-400">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-live"></span>
-                    <span class="font-medium hidden sm:inline">Telemetry Active</span>
+                    <span id="telemetrySourceText" class="font-medium hidden sm:inline">Live Real-Time Telemetry</span>
                 </div>
-                <a href="/interview-guide" class="flex items-center space-x-2 text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3.5 py-1.5 rounded-lg shadow-md transition-all">
-                    <i data-lucide="file-check" class="w-4 h-4"></i>
-                    <span>Nielsen Interview Dossier</span>
-                </a>
             </div>
         </div>
     </header>
@@ -462,7 +458,7 @@
 
                     <!-- Quick Guidance -->
                     <div class="p-3 rounded-xl bg-blue-950/30 border border-blue-900/40 text-[11px] text-blue-300 leading-relaxed" id="outputAdvisorySnippet">
-                        <strong>Nielsen Engineering Note:</strong> Our dual-path architecture verifies empirical non-linear regression against Indian Central Pollution Control Board (CPCB) NAQI piecewise breakpoints.
+                        <strong>System Engineering Note:</strong> Our dual-path architecture verifies empirical non-linear regression against Indian Central Pollution Control Board (CPCB) NAQI piecewise breakpoints.
                     </div>
                 </div>
             </div>
@@ -685,9 +681,9 @@
                 <span>Powered by CPCB NAQI & Scikit-Learn</span>
             </div>
             <div class="flex items-center space-x-4">
-                <a href="/interview-guide" class="text-blue-400 hover:text-blue-300 font-medium">Nielsen Interview Guide</a>
                 <a href="/api/health" target="_blank" class="hover:text-gray-200">API Health</a>
                 <a href="/api/forecast" target="_blank" class="hover:text-gray-200">Forecast JSON</a>
+                <a href="/api/stations" target="_blank" class="hover:text-gray-200">Live Stations API</a>
             </div>
         </div>
     </footer>
@@ -721,7 +717,16 @@
             document.getElementById('currentStationAddress').textContent = `${data.station_name}, ${data.state}`;
             document.getElementById('heroAqiNumber').textContent = data.aqi;
             document.getElementById('heroDominantPollutant').textContent = `${data.dominant_pollutant}`;
-            document.getElementById('heroTimestamp').textContent = `Updated: ${data.timestamp}`;
+            document.getElementById('heroTimestamp').textContent = `Telemetry: ${data.timestamp}`;
+
+            // Update telemetry source badge
+            if (data.is_live) {
+                document.getElementById('telemetrySourceText').textContent = "Live Telemetry: Open-Meteo & Ground Assimilation";
+                document.getElementById('telemetrySourcePill').className = "flex items-center space-x-2 text-xs bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full text-emerald-400";
+            } else {
+                document.getElementById('telemetrySourceText').textContent = "CPCB Ground Baseline Telemetry";
+                document.getElementById('telemetrySourcePill').className = "flex items-center space-x-2 text-xs bg-blue-500/10 border border-blue-500/30 px-3 py-1.5 rounded-full text-blue-400";
+            }
 
             // Category badge & color
             const catBadge = document.getElementById('heroCategoryBadge');

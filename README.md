@@ -60,7 +60,7 @@ flowchart TD
         N --> P[Interactive 7-Day Forecast with 95% CI]
         N --> Q[What-If Policy Simulator]
         N --> R[Model Benchmarks & Feature Importance]
-        N --> S[Nielsen Interview Dossier]
+        N --> S[Model Analytics & Benchmarks]
     end
 ```
 
@@ -160,9 +160,9 @@ docker run -d -p 5000:5000 --name aircast-app aircast-aqi:latest
 
 ---
 
-## 🎯 Nielsen Interview Talking Points (STAR Method)
+## 🎯 Technical Architecture & Key Engineering Highlights
 
-A dedicated, comprehensive interview dossier is integrated directly at `/interview-guide`:
+A structured overview of key engineering and architectural decisions:
 
 - **Data Integrity & Imputation**: How we resolved 30% missing values in raw environmental feeds using forward-fill and diurnal hourly splines rather than naive mean imputation (which distorts true distribution variance).
 - **Time-Series Stationarity**: Unit root analysis using the Augmented Dickey-Fuller (ADF) test ($p < 0.01$ post-differencing) and selection of $SARIMAX(1,0,1)\times(1,0,1,7)$ to model 7-day cyclical industrial/traffic patterns.
@@ -187,8 +187,7 @@ AQI_analyzer/
 │   │   └── realtime_service.py   # Multi-station telemetry coordinator
 │   ├── static/                   # Static CSS, JS, and image assets
 │   └── templates/
-│       ├── index.html            # Main Glassmorphic Analytics Dashboard
-│       └── interview_guide.html  # Nielsen Interview Case Study & Dossier
+│       └── index.html            # Main Glassmorphic Analytics Dashboard
 ├── data/
 │   ├── df_imputed_AQI_FINAL.csv  # Cleaned multi-station CPCB training dataset
 │   ├── sector_51_daily_aqi.csv   # Historical daily AQI time series
@@ -213,3 +212,4 @@ AQI_analyzer/
 
 ## 📜 License
 This project is open-source and available under the [MIT License](LICENSE).
+
