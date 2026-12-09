@@ -6,7 +6,7 @@
 [![Machine Learning](https://img.shields.io/badge/ML-Scikit--Learn%20%7C%20Statsmodels-red.svg)](https://scikit-learn.org/)
 [![Tests](https://img.shields.io/badge/Tests-PyTest%20(100%25%20Passing)-brightgreen.svg)](tests/)
 
-An enterprise-grade, end-to-end Air Quality Index (AQI) analytics, predictive modeling, and time-series forecasting platform. Designed to process continuous multi-station atmospheric telemetry from the **Central Pollution Control Board (CPCB)**, perform official NAQI piecewise sub-index calculations, infer non-linear AQI using ensemble machine learning regressors, deliver 7-day probabilistic time-series forecasts with 95% confidence intervals via **SARIMAX**, and simulate urban policy interventions in real time.
+An enterprise-grade, end-to-end Air Quality Index (AQI) analytics, predictive modeling, and time-series forecasting platform. Designed to process continuous multi-station atmospheric telemetry from the **Central Pollution Control Board (CPCB)**, perform official NAQI piecewise sub-index calculations, infer non-linear AQI using ensemble machine learning regressors, deliver 7-day probabilistic time-series forecasts with 95% confidence intervals via **SARIMAX**, and simulate urban policy interventions in real time
 
 ---
 
